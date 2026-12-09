@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hand Drip Lab | 抽出タイマー＆レシピ同期</title>
+  <style>
+    :root {
+      --bg: #f6f4f0;
+      --card: #ffffff;
+      --text: #2c241e;
+      --muted: #786c63;
+      --primary: #5c3a21;
+      --primary-light: #efe6dd;
+      --accent: #c86d2d;
+      --border: #e4ddd5;
+      --open-bg: #e3f5ea;
+      --open-text: #166534;
+      --close-bg: #fee2e2;
+      --close-text: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --danger: #dc2626;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 84px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.05rem; font-weight: 700; }
+    .sync-btn {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .container { max-width: 780px; margin: 0 auto; padding: 14px; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 50;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-item {
+      flex: 1;
+      border: none;
+      background: none;
+      padding: 10px 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .nav-item.active { color: var(--primary); background: var(--primary-light); }
+    .nav-icon { font-size: 1.25rem; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .form-group { margin-bottom: 10px; }
+    .check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .check-inline input { width: auto; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    .timer-box {
+      background: #1e1916;
+      color: #fff;
+      border-radius: 18px;
+      padding: 18px 14px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .timer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #cbbba8;
+      margin-bottom: 4px;
+    }
+    .timer-digits {
+      font-size: 4rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      margin: 6px 0;
+    }
+    .timer-sub-digits { font-size: 1.2rem; color: #a39589; font-weight: 600; }
+    .target-banner {
+      background: rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .target-item span { display: block; font-size: 0.7rem; color: #cbbba8; }
+    .target-item strong { font-size: 1.22rem; color: #ffd166; font-variant-numeric: tabular-nums; }
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .timer-controls .btn { padding: 13px 8px; font-size: 0.95rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-open { background: var(--open-bg); color: var(--open-text); }
+    .badge-close { background: var(--close-bg); color: var(--close-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-tag { background: var(--primary-light); color: var(--primary); }
+
+    .brew-step {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .brew-step.active-step {
+      border-color: var(--accent);
+      background: #fff9f5;
+      box-shadow: 0 3px 10px rgba(200, 109, 45, 0.15);
+    }
+    .brew-step.done-step { opacity: 0.52; background: #f9f8f6; }
+    .step-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-weight: 700; }
+    .step-specs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.86rem; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .step-memo { font-size: 0.84rem; }
+
+    .lap-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .lap-chip { background: var(--primary-light); color: var(--primary); padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; }
+
+    .item-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .item-title { font-weight: 700; font-size: 1rem; }
+    .meta-pills { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+    .item-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+    .step-edit-card { background: #faf8f5; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .step-edit-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; font-size: 0.85rem; }
+
+    .helper-box {
+      background: #faf6f1;
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    .modal-overlay.open { display: block; }
+    .modal-content { background: #fff; max-width: 740px; margin: 0 auto 40px; border-radius: 16px; padding: 16px; }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2c241e;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 0.84rem;
+      z-index: 200;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>☕ Hand Drip Lab</h1>
+  <button class="sync-btn" onclick="syncAllData(true)">🔄 同期更新</button>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <!-- 1. スケールタイマー -->
+  <section id="view-brew" class="view active">
+    <div class="card">
+      <label for="brew-recipe-select">抽出するレシピを選択</label>
+      <select id="brew-recipe-select" onchange="selectBrewRecipe(this.value)"></select>
+      <div id="brew-recipe-summary" class="meta-pills" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="timer-box">
+      <div class="timer-meta">
+        <span id="wake-status">画面常時点灯: 待機中</span>
+        <label style="color:#cbbba8; display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer;">
+          <input type="checkbox" id="sound-toggle" checked style="width:auto;" /> 予告音
+        </label>
+      </div>
+      <div class="timer-digits" id="timer-display">00:00<span class="timer-sub-digits">.0</span></div>
+      <div id="next-step-countdown" style="font-size:0.86rem; color:#ffd166; min-height:20px;">スタートで抽出開始</div>
+
+      <div class="target-banner">
+        <div class="target-item"><span>現在の投数</span><strong id="disp-step">- / -</strong></div>
+        <div class="target-item"><span>目標累計湯量</span><strong id="disp-target-g">0 g</strong></div>
+        <div class="target-item"><span>推奨湯温 / SW</span><strong id="disp-temp-sw">-</strong></div>
+      </div>
+
+      <div class="timer-controls">
+        <button id="btn-start-pause" class="btn btn-accent" onclick="toggleTimer()">▶ スタート</button>
+        <button class="btn btn-outline" onclick="recordLap()">🚩 ラップ</button>
+        <button class="btn btn-outline" onclick="resetTimer()">↺ リセット</button>
+      </div>
+    </div>
+
+    <div id="lap-container" class="card" style="display:none;">
+      <div class="card-title">
+        <span>実測ラップ記録</span>
+        <button class="btn btn-sm btn-primary" onclick="applyLapToRecipe()">完了時間をレシピへ反映</button>
+      </div>
+      <div id="lap-list" class="lap-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">抽出ステップ・タイムライン</div>
+      <div id="brew-steps-list"></div>
+    </div>
+  </section>
+
+  <!-- 2. レシピ・抽出要因 -->
+  <section id="view-recipes" class="view">
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="recipe-search" placeholder="レシピ名・店名/参考元・豆・器具・クリック数で検索..." oninput="renderRecipes()" />
+      <button class="btn btn-primary" style="white-space:nowrap;" onclick="openRecipeModal()">＋ 新規レシピ</button>
+    </div>
+    <div id="recipes-list"></div>
+  </section>
+
+  <!-- 3. 豆ライブラリ -->
+  <section id="view-beans" class="view">
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="bean-search" placeholder="豆名・店名/ロースター・産地・精製法で検索..." oninput="renderBeans()" />
+      <button class="btn btn-primary" style="white-space:nowrap;" onclick="openBeanModal()">＋ 豆を登録</button>
+    </div>
+    <div id="beans-list"></div>
+  </section>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('brew', this)"><span class="nav-icon">⏱️</span><span>抽出タイマー</span></button>
+  <button class="nav-item" onclick="switchTab('recipes', this)"><span class="nav-icon">📋</span><span>レシピ・要因</span></button>
+  <button class="nav-item" onclick="switchTab('beans', this)"><span class="nav-icon">🫘</span><span>豆ライブラリ</span></button>
+</nav>
+
+<!-- レシピ登録・編集モーダル -->
+<div id="recipe-modal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="card-title">
+      <span id="recipe-modal-title">レシピ登録・編集</span>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('recipe-modal')">✕ 閉じる</button>
+    </div>
+    <form id="recipe-form" onsubmit="saveRecipe(event)">
+      <input type="hidden" id="rec-id" />
+      <input type="hidden" id="rec-created" />
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>レシピタイトル *</label>
+          <input type="text" id="rec-title" required placeholder="例：60℃浸透×70℃浸漬" />
+        </div>
+        <div class="form-group">
+          <label>作成者・記録者</label>
+          <input type="text" id="rec-author" placeholder="例：温仁" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>参考元（店名・バリスタ名・メソッド・URL）</label>
+          <input type="text" id="rec-ref" placeholder="例：〇〇珈琲 / NEWハイブリッド参考" />
+        </div>
+        <div class="form-group">
+          <label>使用する豆</label>
+          <select id="rec-bean-id" onchange="updateBeanRefInfo()"></select>
+        </div>
+      </div>
+      <div id="rec-bean-info" class="helper-box" style="display:none;"></div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label>ドリッパー</label>
+          <input type="text" id="rec-dripper" list="dripper-list" placeholder="HARIO スイッチ 02" />
+          <datalist id="dripper-list">
+            <option value="HARIO スイッチ 02（ガラス）">
+            <option value="HARIO V60 02">
+            <option value="HARIO V60 NEO">
+            <option value="KONO式 MD-41">
+            <option value="Kalita ウェーブ">
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>ペーパー・枚数・リンス</label>
+          <input type="text" id="rec-filter" list="filter-list" placeholder="純正2枚重ね・リンス済" />
+          <datalist id="filter-list">
+            <option value="V60純正ペーパー（リンス済）">
+            <option value="V60純正ペーパー（2枚重ね・リンス済）">
+            <option value="KONO純正ペーパー（リンス不要）">
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>ケトル</label>
+          <input type="text" id="rec-kettle" placeholder="例：細口ケトル" />
+        </div>
+      </div>
+
+      <!-- ミル・粒度関連付け＆別ミル換算ガイド -->
+      <div class="grid-3">
+        <div class="form-group">
+          <label>ミル（グラインダー）</label>
+          <input type="text" id="rec-grinder" value="TIMEMORE C3 MAX PRO" oninput="updateGrindConversionHint()" />
+        </div>
+        <div class="form-group">
+          <label>粒度（クリック数）</label>
+          <input type="text" id="rec-clicks" placeholder="例：18クリック" oninput="updateGrindConversionHint()" />
+        </div>
+        <div class="form-group">
+          <label>挽き目メモ</label>
+          <input type="text" id="rec-grind-note" placeholder="例：中粗挽き" oninput="updateGrindConversionHint()" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>別ミル換算ガイド（別のミルを使う場合のクリック数目安・メモ）</label>
+        <input type="text" id="rec-conversion" placeholder="例：C3 MAX PRO 18クリック（中粗）→ 他ミルでも同等の挽き目目安をメモ" />
+        <div id="grind-hint" style="font-size:0.76rem; color:var(--accent); margin-top:3px;"></div>
+      </div>
+
+      <div class="form-group">
+        <label>一工夫メモ（RDT・微粉対策・予熱・スワリング・外すタイミング等）</label>
+        <textarea id="rec-tip" rows="2" placeholder="例：サーバーのみ予熱。外周の粉壁を残すためスワリングなし。落ち切る前に外す。"></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>豆量 / 粉量 (g)</label>
+          <input type="number" step="0.1" id="rec-coffee-g" value="15" oninput="updateRatioCalc()" />
+        </div>
+        <div class="form-group">
+          <label>ドリップ総湯量 (g)</label>
+          <input type="number" step="1" id="rec-water-g" value="240" oninput="updateRatioCalc()" />
+        </div>
+      </div>
+      <div id="ratio-preview" style="font-size:0.8rem; color:var(--accent); font-weight:700; margin-bottom:10px;">抽出比率: 1 : 16.0</div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>実測完了・落ち切り時間（秒）</label>
+          <input type="number" id="rec-actual-sec" placeholder="例：185" />
+        </div>
+        <div class="form-group">
+          <label>実測抽出量 (g)</label>
+          <input type="number" step="0.1" id="rec-actual-yield" placeholder="例：215" />
+        </div>
+      </div>
+
+      <!-- 投数ステップ -->
+      <div style="margin: 14px 0 8px; display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:0.9rem;">💧 投数ステップ詳細</strong>
+        <button type="button" class="btn btn-sm btn-accent" onclick="addStepEditorRow()">＋ 投を追加</button>
+      </div>
+      <div id="step-editor-list"></div>
+
+      <!-- 味評価・自分で感じたフレーバー・メモ -->
+      <div style="margin: 14px 0 6px;"><strong style="font-size:0.9rem;">👅 味バランス評価（1〜5）</strong></div>
+      <div class="grid-3">
+        <div class="form-group"><label>甘み</label><input type="number" min="1" max="5" id="rate-sweet" value="3" /></div>
+        <div class="form-group"><label>酸味</label><input type="number" min="1" max="5" id="rate-acid" value="3" /></div>
+        <div class="form-group"><label>苦味</label><input type="number" min="1" max="5" id="rate-bitter" value="3" /></div>
+        <div class="form-group"><label>ボディ・質感</label><input type="number" min="1" max="5" id="rate-body" value="3" /></div>
+        <div class="form-group"><label>クリーンさ</label><input type="number" min="1" max="5" id="rate-clean" value="3" /></div>
+      </div>
+
+      <div class="form-group">
+        <label>自分で感じたフレーバー・味わい（公式表記とは別の主観）</label>
+        <input type="text" id="rec-tasted-flavor" placeholder="例：ダークチョコ、桃のような甘さ、冷めてからのキャラメル感" />
+      </div>
+
+      <div class="form-group">
+        <label>メモ（感想・次回改善点・室温/特殊環境メモなど）</label>
+        <textarea id="rec-memo" rows="2" placeholder="例：室温低め。次は17クリックでも試す。"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="btn-save-recipe">スプレッドシートに保存</button>
+    </form>
+  </div>
+</div>
+
+<!-- 豆登録・編集モーダル -->
+<div id="bean-modal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="card-title">
+      <span id="bean-modal-title">豆の登録・編集</span>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('bean-modal')">✕ 閉じる</button>
+    </div>
+    <form id="bean-form" onsubmit="saveBean(event)">
+      <input type="hidden" id="bean-id" />
+      <input type="hidden" id="bean-created" />
+
+      <div class="form-group">
+        <label>豆の名前 *</label>
+        <input type="text" id="bean-name" required placeholder="例：エチオピア イルガチェフェ G1" />
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>購入店名 / ロースター名</label>
+          <input type="text" id="bean-shop" placeholder="例：〇〇珈琲 / 自家焙煎（煎り上手）" />
+        </div>
+        <div class="form-group">
+          <label>入手経路・エリア</label>
+          <input type="text" id="bean-area" placeholder="例：札幌店舗 / イベント / 通販 / 自家焙煎" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label>価格（円）</label>
+          <input type="number" id="bean-price" placeholder="例：1600" />
+        </div>
+        <div class="form-group">
+          <label>容量（g）</label>
+          <input type="number" step="1" id="bean-weight" placeholder="例：200" />
+        </div>
+        <div class="form-group">
+          <label>基準日（焙煎日 または 購入日）</label>
+          <input type="date" id="bean-ref-date" />
+          <label class="check-inline">
+            <input type="checkbox" id="bean-is-purchase" /> 焙煎日ではなく購入日として記録
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>SNS / URL・参照メモ</label>
+        <input type="text" id="bean-sns-url" placeholder="例：Instagram @example / 商品ページURL" />
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label>生産国・エリア</label>
+          <input type="text" id="bean-origin" placeholder="例：エチオピア" />
+        </div>
+        <div class="form-group">
+          <label>農園・生産者・ロット</label>
+          <input type="text" id="bean-farm" placeholder="例：ウォルカ・ロット12" />
+        </div>
+        <div class="form-group">
+          <label>品種 / 精製方法</label>
+          <input type="text" id="bean-variety" placeholder="例：在来種 / ナチュラル" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>精製方法（詳細・インフューズド等）</label>
+        <input type="text" id="bean-process" placeholder="例：ナチュラル / ピーチインフューズド" />
+      </div>
+
+      <div class="form-group">
+        <label>焙煎方法</label>
+        <select id="bean-method-known" onchange="toggleRoastMethodFields()">
+          <option value="true">わかる（焙煎度＋焙煎方法を入力）</option>
+          <option value="false">わからない（焙煎度のみ入力）</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group" id="bean-method-wrap">
+          <label>焙煎方法（直火・熱風・手網など）</label>
+          <input type="text" id="bean-method" placeholder="例：手網焙煎 / 半熱風" />
+        </div>
+        <div class="form-group">
+          <label>焙煎度</label>
+          <input type="text" id="bean-roast-level" placeholder="例：浅煎り / ハイ / シティ / 深煎り" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>公式フレーバーノート</label>
+        <input type="text" id="bean-official-flavor" placeholder="例：ジャスミン、白桃、柑橘" />
+      </div>
+
+      <div class="form-group">
+        <label>メモ（自家焙煎の焙煎メモ・チャフ処理・入手メモ等）</label>
+        <textarea id="bean-memo" rows="2" placeholder="例：ハゼのタイミングや気になりポイントなど"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="btn-save-bean">スプレッドシートに保存</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // ★デプロイしたGASのウェブアプリURLを設定してください★
+  const GAS_API_URL = 'YOUR_GAS_WEB_APP_URL_HERE';
+
+  let appState = { beans: [], recipes: [], selectedRecipeId: null };
+  let timerInterval = null;
+  let isRunning = false;
+  let startTimeMs = 0;
+  let elapsedMs = 0;
+  let lastBeepSec = -1;
+  let laps = [];
+  let wakeLock = null;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const cached = localStorage.getItem('handdrip_cache_v2');
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        appState.beans = parsed.beans || [];
+        appState.recipes = parsed.recipes || [];
+        refreshAllUI();
+      } catch (e) {}
+    }
+    syncAllData(false);
+  });
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+  }
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + tabName).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  async function syncAllData(manual = false) {
+    if (!GAS_API_URL || GAS_API_URL.includes('YOUR_GAS_WEB_APP_URL')) {
+      showToast('⚠️ GAS_API_URLを設定してください');
+      return;
+    }
+    if (manual) showToast('同期中...');
+    try {
+      const res = await fetch(GAS_API_URL);
+      const data = await res.json();
+      if (data.status === 'ok') {
+        appState.beans = data.beans || [];
+        appState.recipes = data.recipes || [];
+        localStorage.setItem('handdrip_cache_v2', JSON.stringify({
+          beans: appState.beans,
+          recipes: appState.recipes
+        }));
+        refreshAllUI();
+        if (manual) showToast('✅ 同期完了');
+      } else {
+        showToast('同期エラー: ' + data.message);
+      }
+    } catch (err) {
+      showToast('通信エラー');
+      console.error(err);
+    }
+  }
+
+  async function postToGas(payload) {
+    if (!GAS_API_URL || GAS_API_URL.includes('YOUR_GAS_WEB_APP_URL')) {
+      alert('index.html の GAS_API_URL にGASのURLを設定してください。');
+      return null;
+    }
+    const res = await fetch(GAS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  function refreshAllUI() {
+    populateBrewRecipeSelect();
+    renderRecipes();
+    renderBeans();
+  }
+
+  function calcDaysSince(dateStr) {
+    if (!dateStr) return null;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return null;
+    const diff = Math.floor((new Date() - d) / (1000 * 60 * 60 * 24));
+    return diff >= 0 ? diff : 0;
+  }
+
+  function formatDateBadge(bean) {
+    if (!bean || !bean.ref_date) return '';
+    const days = calcDaysSince(bean.ref_date);
+    const isPurchase = String(bean.is_purchase_date) === 'true';
+    const label = isPurchase ? `購入日から${days}日` : `焙煎から${days}日`;
+    return `<span class="badge ${isPurchase ? 'badge-warn' : 'badge-open'}">${label}${isPurchase ? '（購入日基準）' : ''}</span>`;
+  }
+
+  function formatSec(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  // ================= 1. スケールタイマー =================
+  function populateBrewRecipeSelect() {
+    const sel = document.getElementById('brew-recipe-select');
+    const prev = appState.selectedRecipeId || sel.value;
+    sel.innerHTML = '';
+
+    if (appState.recipes.length === 0) {
+      sel.innerHTML = '<option value="">レシピがありません（レシピ・要因タブから作成）</option>';
+      document.getElementById('brew-steps-list').innerHTML = '';
+      return;
+    }
+
+    appState.recipes.forEach(r => {
+      const bean = appState.beans.find(b => b.bean_id === r.bean_id);
+      const opt = document.createElement('option');
+      opt.value = r.recipe_id;
+      opt.textContent = `${r.title}（${bean ? bean.bean_name : '豆未指定'} / ${r.coffee_g}g→${r.total_water_g}g）`;
+      sel.appendChild(opt);
+    });
+
+    if (prev && appState.recipes.some(r => r.recipe_id === prev)) sel.value = prev;
+    selectBrewRecipe(sel.value);
+  }
+
+  function selectBrewRecipe(recipeId) {
+    appState.selectedRecipeId = recipeId;
+    const rec = appState.recipes.find(r => r.recipe_id === recipeId);
+    const summaryEl = document.getElementById('brew-recipe-summary');
+    if (!rec) { summaryEl.innerHTML = ''; return; }
+    const bean = appState.beans.find(b => b.bean_id === rec.bean_id);
+
+    summaryEl.innerHTML = `
+      ${bean ? `<span class="badge badge-tag">🫘 ${esc(bean.bean_name)}</span>${formatDateBadge(bean)}` : ''}
+      ${rec.dripper ? `<span class="badge badge-tag">器具: ${esc(rec.dripper)}</span>` : ''}
+      ${rec.grind_clicks ? `<span class="badge badge-tag">粒度: ${esc(rec.grinder || '')} ${esc(rec.grind_clicks)}</span>` : ''}
+      <span class="badge badge-tag">粉 ${rec.coffee_g}g / 湯 ${rec.total_water_g}g</span>
+    `;
+    updateBrewDisplay(elapsedMs / 1000);
+  }
+
+  async function requestWakeLock() {
+    if ('wakeLock' in navigator) {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        document.getElementById('wake-status').textContent = '💡 画面常時点灯 ON';
+      } catch (e) {
+        document.getElementById('wake-status').textContent = '画面常時点灯: 非対応';
+      }
+    }
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+      document.getElementById('wake-status').textContent = '画面常時点灯: 待機中';
+    }
+  }
+
+  function playBeep(freq = 880, duration = 0.12) {
+    if (!document.getElementById('sound-toggle').checked) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+      osc.stop(ctx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  function toggleTimer() {
+    const btn = document.getElementById('btn-start-pause');
+    if (!isRunning) {
+      isRunning = true;
+      startTimeMs = performance.now() - elapsedMs;
+      btn.textContent = '⏸ 一時停止';
+      btn.classList.remove('btn-accent');
+      btn.classList.add('btn-danger');
+      requestWakeLock();
+      playBeep(1046, 0.15);
+      timerInterval = setInterval(() => {
+        elapsedMs = performance.now() - startTimeMs;
+        updateBrewDisplay(elapsedMs / 1000);
+      }, 100);
+    } else {
+      isRunning = false;
+      clearInterval(timerInterval);
+      btn.textContent = '▶ 再開';
+      btn.classList.remove('btn-danger');
+      btn.classList.add('btn-accent');
+      releaseWakeLock();
+    }
+  }
+
+  function resetTimer() {
+    isRunning = false;
+    clearInterval(timerInterval);
+    elapsedMs = 0;
+    lastBeepSec = -1;
+    laps = [];
+    releaseWakeLock();
+    const btn = document.getElementById('btn-start-pause');
+    btn.textContent = '▶ スタート';
+    btn.classList.remove('btn-danger');
+    btn.classList.add('btn-accent');
+    document.getElementById('lap-container').style.display = 'none';
+    document.getElementById('lap-list').innerHTML = '';
+    updateBrewDisplay(0);
+  }
+
+  function recordLap() {
+    const currentSec = Math.floor(elapsedMs / 1000);
+    laps.push(currentSec);
+    playBeep(660, 0.1);
+    document.getElementById('lap-container').style.display = 'block';
+    document.getElementById('lap-list').innerHTML = laps.map((s, i) =>
+      `<span class="lap-chip">#${i + 1}: ${formatSec(s)} (${s}秒)</span>`
+    ).join('');
+  }
+
+  function applyLapToRecipe() {
+    if (laps.length === 0 || !appState.selectedRecipeId) return;
+    const lastSec = laps[laps.length - 1];
+    openRecipeModal(appState.selectedRecipeId, false);
+    document.getElementById('rec-actual-sec').value = lastSec;
+    showToast(`実測完了時間（${lastSec}秒）をセットしました`);
+  }
+
+  function updateBrewDisplay(secFloat) {
+    const totalSec = Math.floor(secFloat);
+    const tenths = Math.floor((secFloat - totalSec) * 10);
+    document.getElementById('timer-display').innerHTML =
+      `${formatSec(totalSec)}<span class="timer-sub-digits">.${tenths}</span>`;
+
+    const rec = appState.recipes.find(r => r.recipe_id === appState.selectedRecipeId);
+    const stepsListEl = document.getElementById('brew-steps-list');
+    if (!rec || !rec.steps || rec.steps.length === 0) {
+      stepsListEl.innerHTML = '<p style="color:var(--muted); font-size:0.86rem;">ステップが未登録です。</p>';
+      return;
+    }
+
+    const steps = rec.steps;
+    let currentIdx = 0;
+    for (let i = 0; i < steps.length; i++) {
+      if (totalSec >= Number(steps[i].start_sec)) currentIdx = i;
+    }
+
+    const cur = steps[currentIdx];
+    const next = steps[currentIdx + 1];
+    const countdownEl = document.getElementById('next-step-countdown');
+
+    if (next) {
+      const remain = Number(next.start_sec) - totalSec;
+      if (remain > 0) {
+        countdownEl.textContent = `次の第${currentIdx + 2}投目（${next.temp_c ? next.temp_c + '℃ / ' : ''}計${next.target_total_g}g）まであと ${remain}秒`;
+        if (isRunning && remain <= 3 && lastBeepSec !== totalSec) {
+          lastBeepSec = totalSec;
+          playBeep(remain === 1 ? 1046 : 784, 0.1);
+        }
+      }
+    } else {
+      countdownEl.textContent = '最終ステップ進行中（ラップボタンで完了時間を記録）';
+    }
+
+    document.getElementById('disp-step').textContent = `${currentIdx + 1} / ${steps.length} 投`;
+    document.getElementById('disp-target-g').textContent = `${cur.target_total_g} g`;
+    const sw = cur.switch_state === 'OPEN' ? 'OPEN' : cur.switch_state === 'CLOSE' ? 'CLOSE' : '-';
+    document.getElementById('disp-temp-sw').textContent = `${cur.temp_c ? cur.temp_c + '℃' : '-'} / ${sw}`;
+
+    stepsListEl.innerHTML = steps.map((st, idx) => {
+      const cls = idx < currentIdx ? 'done-step' : idx === currentIdx ? 'active-step' : '';
+      const swBadge = st.switch_state === 'OPEN'
+        ? '<span class="badge badge-open">SW: OPEN</span>'
+        : st.switch_state === 'CLOSE'
+        ? '<span class="badge badge-close">SW: CLOSE</span>'
+        : '';
+
+      return `
+        <div class="brew-step ${cls}">
+          <div class="step-header">
+            <span>第${idx + 1}投目（${formatSec(st.start_sec)}〜）</span>
+            ${swBadge}
+          </div>
+          <div class="step-specs">
+            ${st.temp_c ? `<span>🌡️ ${st.temp_c}℃</span>` : ''}
+            <span>💧 +${st.pour_g}g（累計 ${st.target_total_g}g）</span>
+            ${st.pour_style ? `<span>🌀 ${esc(st.pour_style)}</span>` : ''}
+          </div>
+          ${st.action_memo ? `<div class="step-memo">${esc(st.action_memo)}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ================= 2. レシピ・抽出要因 =================
+  function renderRecipes() {
+    const q = (document.getElementById('recipe-search').value || '').toLowerCase();
+    const listEl = document.getElementById('recipes-list');
+
+    const filtered = appState.recipes.filter(r => {
+      const bean = appState.beans.find(b => b.bean_id === r.bean_id);
+      const text = [
+        r.title, r.reference_source, r.dripper, r.grinder, r.grind_clicks,
+        r.tasted_flavor, r.memo, r.tip_memo, bean ? bean.bean_name : '', bean ? bean.shop_roaster : ''
+      ].join(' ').toLowerCase();
+      return text.includes(q);
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">該当するレシピがありません</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(r => {
+      const bean = appState.beans.find(b => b.bean_id === r.bean_id);
+      const ratio = (Number(r.coffee_g) > 0 && Number(r.total_water_g) > 0)
+        ? `1:${(Number(r.total_water_g) / Number(r.coffee_g)).toFixed(1)}`
+        : '';
+
+      return `
+        <div class="item-card">
+          <div class="item-header">
+            <div class="item-title">${esc(r.title)}</div>
+            <span style="font-size:0.75rem; color:var(--muted);">${esc(r.author || '')}</span>
+          </div>
+          ${r.reference_source ? `<div style="font-size:0.8rem; color:var(--accent); font-weight:600;">参考元: ${esc(r.reference_source)}</div>` : ''}
+          <div class="meta-pills">
+            ${bean ? `<span class="badge badge-tag">🫘 ${esc(bean.bean_name)}</span>${formatDateBadge(bean)}` : ''}
+            ${r.dripper ? `<span class="badge badge-tag">器具: ${esc(r.dripper)}</span>` : ''}
+            ${r.grind_clicks ? `<span class="badge badge-tag">⚙️ ${esc(r.grinder || '')} ${esc(r.grind_clicks)}</span>` : ''}
+            <span class="badge badge-tag">⚖️ ${r.coffee_g}g / ${r.total_water_g}g${ratio ? ` (${ratio})` : ''}</span>
+            ${r.actual_time_sec ? `<span class="badge badge-tag">⏱️ 実測 ${formatSec(r.actual_time_sec)}</span>` : ''}
+          </div>
+          <div style="font-size:0.8rem; color:var(--muted);">
+            甘:${r.rating_sweet} / 酸:${r.rating_acid} / 苦:${r.rating_bitter} / コク:${r.rating_body} / クリーン:${r.rating_clean}
+          </div>
+          ${r.tasted_flavor ? `<div style="font-size:0.85rem; color:var(--primary); font-weight:600; margin-top:4px;">自分で感じた風味: ${esc(r.tasted_flavor)}</div>` : ''}
+          ${r.tip_memo ? `<div style="font-size:0.83rem; margin-top:3px;">工夫: ${esc(r.tip_memo)}</div>` : ''}
+          ${r.memo ? `<p style="font-size:0.83rem; color:var(--muted); margin-top:3px;">${esc(r.memo)}</p>` : ''}
+          <div class="item-actions">
+            <button class="btn btn-sm btn-accent" onclick="launchBrew('${r.recipe_id}')">⏱️ このレシピで抽出</button>
+            <button class="btn btn-sm btn-outline" onclick="openRecipeModal('${r.recipe_id}', false)">✏️ 編集</button>
+            <button class="btn btn-sm btn-outline" onclick="openRecipeModal('${r.recipe_id}', true)">📋 複製して検証</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteRecipe('${r.recipe_id}')">削除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function launchBrew(recipeId) {
+    resetTimer();
+    selectBrewRecipe(recipeId);
+    document.getElementById('brew-recipe-select').value = recipeId;
+    switchTab('brew', document.querySelectorAll('.nav-item')[0]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openRecipeModal(recipeId = null, isDuplicate = false) {
+    const beanSel = document.getElementById('rec-bean-id');
+    beanSel.innerHTML = '<option value="">-- 豆を選択しない --</option>' +
+      appState.beans.map(b => `<option value="${b.bean_id}">${esc(b.bean_name)}${b.shop_roaster ? `（${esc(b.shop_roaster)}）` : ''}</option>`).join('');
+
+    const stepList = document.getElementById('step-editor-list');
+    stepList.innerHTML = '';
+
+    if (recipeId) {
+      const r = appState.recipes.find(x => x.recipe_id === recipeId);
+      if (!r) return;
+      document.getElementById('recipe-modal-title').textContent = isDuplicate ? 'レシピ複製（微調整）' : 'レシピ編集';
+      document.getElementById('rec-id').value = isDuplicate ? '' : r.recipe_id;
+      document.getElementById('rec-created').value = isDuplicate ? '' : (r.created_at || '');
+      document.getElementById('rec-title').value = isDuplicate ? r.title + ' (改)' : r.title;
+      document.getElementById('rec-author').value = r.author || '';
+      document.getElementById('rec-ref').value = r.reference_source || '';
+      beanSel.value = r.bean_id || '';
+      document.getElementById('rec-dripper').value = r.dripper || '';
+      document.getElementById('rec-filter').value = r.filter_spec || '';
+      document.getElementById('rec-kettle').value = r.kettle || '';
+      document.getElementById('rec-grinder').value = r.grinder || 'TIMEMORE C3 MAX PRO';
+      document.getElementById('rec-clicks').value = r.grind_clicks || '';
+      document.getElementById('rec-grind-note').value = r.grind_note || '';
+      document.getElementById('rec-conversion').value = r.conversion_guide || '';
+      document.getElementById('rec-tip').value = r.tip_memo || '';
+      document.getElementById('rec-coffee-g').value = r.coffee_g || 15;
+      document.getElementById('rec-water-g').value = r.total_water_g || 240;
+      document.getElementById('rec-actual-sec').value = isDuplicate ? '' : (r.actual_time_sec || '');
+      document.getElementById('rec-actual-yield').value = isDuplicate ? '' : (r.actual_yield_g || '');
+      document.getElementById('rate-sweet').value = r.rating_sweet || 3;
+      document.getElementById('rate-acid').value = r.rating_acid || 3;
+      document.getElementById('rate-bitter').value = r.rating_bitter || 3;
+      document.getElementById('rate-body').value = r.rating_body || 3;
+      document.getElementById('rate-clean').value = r.rating_clean || 3;
+      document.getElementById('rec-tasted-flavor').value = isDuplicate ? '' : (r.tasted_flavor || '');
+      document.getElementById('rec-memo').value = r.memo || '';
+
+      (r.steps || []).forEach(st => addStepEditorRow(st));
+    } else {
+      document.getElementById('recipe-modal-title').textContent = '新規レシピ作成';
+      document.getElementById('recipe-form').reset();
+      document.getElementById('rec-id').value = '';
+      document.getElementById('rec-grinder').value = 'TIMEMORE C3 MAX PRO';
+      addStepEditorRow({ start_sec: 0, switch_state: 'OPEN', temp_c: 90, pour_g: 40, target_total_g: 40, pour_style: '中心から円', action_memo: '蒸らし' });
+      addStepEditorRow({ start_sec: 40, switch_state: 'OPEN', temp_c: 90, pour_g: 100, target_total_g: 140, pour_style: 'のの字', action_memo: '2投目' });
+      addStepEditorRow({ start_sec: 85, switch_state: 'OPEN', temp_c: 88, pour_g: 100, target_total_g: 240, pour_style: '中心注ぎ', action_memo: '3投目' });
+    }
+
+    updateBeanRefInfo();
+    updateRatioCalc();
+    updateGrindConversionHint();
+    document.getElementById('recipe-modal').classList.add('open');
+  }
+
+  function updateBeanRefInfo() {
+    const beanId = document.getElementById('rec-bean-id').value;
+    const box = document.getElementById('rec-bean-info');
+    const bean = appState.beans.find(b => b.bean_id === beanId);
+    if (!bean) { box.style.display = 'none'; return; }
+
+    const days = calcDaysSince(bean.ref_date);
+    const isPurchase = String(bean.is_purchase_date) === 'true';
+    const dayText = days !== null
+      ? `${isPurchase ? '購入日' : '焙煎日'}（${bean.ref_date}）から ${days} 日経過${isPurchase ? ' ※焙煎日ではなく購入日基準' : ''}`
+      : '基準日未設定';
+    box.style.display = 'block';
+    box.innerHTML = `<strong>${esc(bean.bean_name)}</strong> ／ ${dayText}<br>公式ノート: ${esc(bean.official_flavor || '未登録')}`;
+  }
+
+  function updateRatioCalc() {
+    const c = parseFloat(document.getElementById('rec-coffee-g').value) || 0;
+    const w = parseFloat(document.getElementById('rec-water-g').value) || 0;
+    document.getElementById('ratio-preview').textContent =
+      c > 0 ? `抽出比率: 1 : ${(w / c).toFixed(1)}` : '抽出比率: -';
+  }
+
+  function updateGrindConversionHint() {
+    const g = document.getElementById('rec-grinder').value.trim();
+    const cl = document.getElementById('rec-clicks').value.trim();
+    const note = document.getElementById('rec-grind-note').value.trim();
+    const hintEl = document.getElementById('grind-hint');
+    if (!g && !cl && !note) { hintEl.textContent = ''; return; }
+    hintEl.textContent = `基準粒度: [${g || 'ミル未指定'}] ${cl || ''} ${note ? `(${note})` : ''} → 他ミル使用時は上の換算ガイドを参照`;
+  }
+
+  function addStepEditorRow(st = {}) {
+    const list = document.getElementById('step-editor-list');
+    const idx = list.children.length + 1;
+    const div = document.createElement('div');
+    div.className = 'step-edit-card';
+    div.innerHTML = `
+      <div class="step-edit-top">
+        <span class="step-num-label">第${idx}投目</span>
+        <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.step-edit-card').remove(); renumberSteps();">削除</button>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label>開始秒数</label><input type="number" class="st-sec" value="${st.start_sec ?? 0}" /></div>
+        <div class="form-group">
+          <label>スイッチ状態</label>
+          <select class="st-sw">
+            <option value="NONE" ${st.switch_state === 'NONE' ? 'selected' : ''}>なし</option>
+            <option value="OPEN" ${st.switch_state === 'OPEN' ? 'selected' : ''}>OPEN</option>
+            <option value="CLOSE" ${st.switch_state === 'CLOSE' ? 'selected' : ''}>CLOSE</option>
+          </select>
+        </div>
+        <div class="form-group"><label>湯温 (℃)</label><input type="number" class="st-temp" value="${st.temp_c ?? 90}" /></div>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label>今回注湯 (g)</label><input type="number" class="st-pour" value="${st.pour_g ?? 50}" oninput="recalcTotals()" /></div>
+        <div class="form-group"><label>累計目標 (g)</label><input type="number" class="st-total" value="${st.target_total_g ?? 50}" /></div>
+        <div class="form-group"><label>注ぎ方</label><input type="text" class="st-style" value="${esc(st.pour_style || '')}" placeholder="例：中心/のの字" /></div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>アクションメモ</label>
+        <input type="text" class="st-memo" value="${esc(st.action_memo || '')}" placeholder="例：スワリングなし・外すタイミング等" />
+      </div>
+    `;
+    list.appendChild(div);
+    recalcTotals();
+  }
+
+  function renumberSteps() {
+    document.querySelectorAll('#step-editor-list .step-edit-card').forEach((card, i) => {
+      card.querySelector('.step-num-label').textContent = `第${i + 1}投目`;
+    });
+    recalcTotals();
+  }
+
+  function recalcTotals() {
+    let sum = 0;
+    document.querySelectorAll('#step-editor-list .step-edit-card').forEach(card => {
+      sum += parseFloat(card.querySelector('.st-pour').value) || 0;
+      card.querySelector('.st-total').value = sum;
+    });
+  }
+
+  async function saveRecipe(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-save-recipe');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    const steps = [];
+    document.querySelectorAll('#step-editor-list .step-edit-card').forEach(card => {
+      steps.push({
+        start_sec: card.querySelector('.st-sec').value,
+        switch_state: card.querySelector('.st-sw').value,
+        temp_c: card.querySelector('.st-temp').value,
+        pour_g: card.querySelector('.st-pour').value,
+        target_total_g: card.querySelector('.st-total').value,
+        pour_style: card.querySelector('.st-style').value,
+        action_memo: card.querySelector('.st-memo').value
+      });
+    });
+
+    const data = {
+      recipe_id: document.getElementById('rec-id').value,
+      created_at: document.getElementById('rec-created').value,
+      title: document.getElementById('rec-title').value,
+      author: document.getElementById('rec-author').value,
+      reference_source: document.getElementById('rec-ref').value,
+      bean_id: document.getElementById('rec-bean-id').value,
+      dripper: document.getElementById('rec-dripper').value,
+      filter_spec: document.getElementById('rec-filter').value,
+      kettle: document.getElementById('rec-kettle').value,
+      grinder: document.getElementById('rec-grinder').value,
+      grind_clicks: document.getElementById('rec-clicks').value,
+      grind_note: document.getElementById('rec-grind-note').value,
+      conversion_guide: document.getElementById('rec-conversion').value,
+      tip_memo: document.getElementById('rec-tip').value,
+      coffee_g: document.getElementById('rec-coffee-g').value,
+      total_water_g: document.getElementById('rec-water-g').value,
+      actual_time_sec: document.getElementById('rec-actual-sec').value,
+      actual_yield_g: document.getElementById('rec-actual-yield').value,
+      rating_sweet: document.getElementById('rate-sweet').value,
+      rating_acid: document.getElementById('rate-acid').value,
+      rating_bitter: document.getElementById('rate-bitter').value,
+      rating_body: document.getElementById('rate-body').value,
+      rating_clean: document.getElementById('rate-clean').value,
+      tasted_flavor: document.getElementById('rec-tasted-flavor').value,
+      memo: document.getElementById('rec-memo').value,
+      steps
+    };
+
+    const res = await postToGas({ action: 'saveRecipe', data });
+    btn.disabled = false;
+    btn.textContent = 'スプレッドシートに保存';
+
+    if (res && res.status === 'ok') {
+      closeModal('recipe-modal');
+      showToast('✅ レシピを保存しました');
+      await syncAllData(false);
+    }
+  }
+
+  async function deleteRecipe(recipeId) {
+    if (!confirm('このレシピを削除しますか？')) return;
+    const res = await postToGas({ action: 'deleteRecipe', recipe_id: recipeId });
+    if (res && res.status === 'ok') {
+      showToast('削除しました');
+      await syncAllData(false);
+    }
+  }
+
+  // ================= 3. 豆ライブラリ =================
+  function toggleRoastMethodFields() {
+    const known = document.getElementById('bean-method-known').value === 'true';
+    document.getElementById('bean-method-wrap').style.display = known ? 'block' : 'none';
+  }
+
+  function renderBeans() {
+    const q = (document.getElementById('bean-search').value || '').toLowerCase();
+    const listEl = document.getElementById('beans-list');
+
+    const filtered = appState.beans.filter(b => {
+      const text = [
+        b.bean_name, b.shop_roaster, b.source_area, b.origin, b.farm_lot,
+        b.variety, b.process, b.roast_level, b.official_flavor, b.memo
+      ].join(' ').toLowerCase();
+      return text.includes(q);
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">該当する豆がありません</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(b => {
+      const known = String(b.roast_method_known) !== 'false';
+      const priceText = (b.price_yen || b.weight_g)
+        ? `${b.price_yen ? `¥${Number(b.price_yen).toLocaleString()}` : ''}${b.weight_g ? ` / ${b.weight_g}g` : ''}`
+        : '';
+
+      return `
+        <div class="item-card">
+          <div class="item-header">
+            <div class="item-title">🫘 ${esc(b.bean_name)}</div>
+            ${formatDateBadge(b)}
+          </div>
+          <div class="meta-pills">
+            ${b.shop_roaster ? `<span class="badge badge-tag">店/焙煎: ${esc(b.shop_roaster)}</span>` : ''}
+            ${b.source_area ? `<span class="badge badge-tag">${esc(b.source_area)}</span>` : ''}
+            ${priceText ? `<span class="badge badge-tag">${esc(priceText)}</span>` : ''}
+            ${b.origin ? `<span class="badge badge-tag">🌍 ${esc(b.origin)}</span>` : ''}
+            ${b.variety ? `<span class="badge badge-tag">${esc(b.variety)}</span>` : ''}
+            ${b.process ? `<span class="badge badge-tag">精製: ${esc(b.process)}</span>` : ''}
+            ${b.roast_level ? `<span class="badge badge-tag">焙煎度: ${esc(b.roast_level)}</span>` : ''}
+            ${known && b.roast_method ? `<span class="badge badge-tag">焙煎法: ${esc(b.roast_method)}</span>` : ''}
+          </div>
+          ${b.official_flavor ? `<div style="font-size:0.85rem; color:var(--primary); font-weight:600;">公式フレーバー: ${esc(b.official_flavor)}</div>` : ''}
+          ${b.sns_url_memo ? `<div style="font-size:0.8rem; color:var(--muted);">参照: ${esc(b.sns_url_memo)}</div>` : ''}
+          ${b.memo ? `<p style="font-size:0.83rem; color:var(--muted); margin-top:4px;">${esc(b.memo)}</p>` : ''}
+          <div class="item-actions">
+            <button class="btn btn-sm btn-outline" onclick="openBeanModal('${b.bean_id}')">✏️ 編集</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteBean('${b.bean_id}')">削除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openBeanModal(beanId = null) {
+    if (beanId) {
+      const b = appState.beans.find(x => x.bean_id === beanId);
+      if (!b) return;
+      document.getElementById('bean-modal-title').textContent = '豆データの編集';
+      document.getElementById('bean-id').value = b.bean_id;
+      document.getElementById('bean-created').value = b.created_at || '';
+      document.getElementById('bean-name').value = b.bean_name || '';
+      document.getElementById('bean-shop').value = b.shop_roaster || '';
+      document.getElementById('bean-area').value = b.source_area || '';
+      document.getElementById('bean-price').value = b.price_yen || '';
+      document.getElementById('bean-weight').value = b.weight_g || '';
+      document.getElementById('bean-ref-date').value = b.ref_date || '';
+      document.getElementById('bean-is-purchase').checked = String(b.is_purchase_date) === 'true';
+      document.getElementById('bean-sns-url').value = b.sns_url_memo || '';
+      document.getElementById('bean-origin').value = b.origin || '';
+      document.getElementById('bean-farm').value = b.farm_lot || '';
+      document.getElementById('bean-variety').value = b.variety || '';
+      document.getElementById('bean-process').value = b.process || '';
+      document.getElementById('bean-method-known').value = String(b.roast_method_known) === 'false' ? 'false' : 'true';
+      document.getElementById('bean-method').value = b.roast_method || '';
+      document.getElementById('bean-roast-level').value = b.roast_level || '';
+      document.getElementById('bean-official-flavor').value = b.official_flavor || '';
+      document.getElementById('bean-memo').value = b.memo || '';
+    } else {
+      document.getElementById('bean-modal-title').textContent = '新しい豆を登録';
+      document.getElementById('bean-form').reset();
+      document.getElementById('bean-id').value = '';
+      document.getElementById('bean-ref-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('bean-method-known').value = 'true';
+    }
+    toggleRoastMethodFields();
+    document.getElementById('bean-modal').classList.add('open');
+  }
+
+  async function saveBean(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-save-bean');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    const methodKnown = document.getElementById('bean-method-known').value === 'true';
+    const data = {
+      bean_id: document.getElementById('bean-id').value,
+      created_at: document.getElementById('bean-created').value,
+      bean_name: document.getElementById('bean-name').value,
+      shop_roaster: document.getElementById('bean-shop').value,
+      source_area: document.getElementById('bean-area').value,
+      price_yen: document.getElementById('bean-price').value,
+      weight_g: document.getElementById('bean-weight').value,
+      ref_date: document.getElementById('bean-ref-date').value,
+      is_purchase_date: document.getElementById('bean-is-purchase').checked,
+      sns_url_memo: document.getElementById('bean-sns-url').value,
+      origin: document.getElementById('bean-origin').value,
+      farm_lot: document.getElementById('bean-farm').value,
+      variety: document.getElementById('bean-variety').value,
+      process: document.getElementById('bean-process').value,
+      roast_method_known: methodKnown,
+      roast_method: methodKnown ? document.getElementById('bean-method').value : '',
+      roast_level: document.getElementById('bean-roast-level').value,
+      official_flavor: document.getElementById('bean-official-flavor').value,
+      memo: document.getElementById('bean-memo').value
+    };
+
+    const res = await postToGas({ action: 'saveBean', data });
+    btn.disabled = false;
+    btn.textContent = 'スプレッドシートに保存';
+
+    if (res && res.status === 'ok') {
+      closeModal('bean-modal');
+      showToast('✅ 豆データを保存しました');
+      await syncAllData(false);
+    }
+  }
+
+  async function deleteBean(beanId) {
+    if (!confirm('この豆データを削除しますか？')) return;
+    const res = await postToGas({ action: 'deleteBean', bean_id: beanId });
+    if (res && res.status === 'ok') {
+      showToast('削除しました');
+      await syncAllData(false);
+    }
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
