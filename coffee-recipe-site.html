@@ -300,7 +300,6 @@
     .modal-overlay.open { display: block; }
     .modal-content { background: #fff; max-width: 720px; margin: 0 auto 40px; border-radius: 16px; padding: 16px; }
 
-    /* ログイン画面 */
     #login-screen {
       position: fixed;
       inset: 0;
@@ -314,12 +313,36 @@
     #login-screen.hidden { display: none; }
     .login-card {
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 20px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    .auth-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .auth-mode-tab {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .auth-mode-tab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
 
     .toast {
@@ -339,12 +362,18 @@
 </head>
 <body>
 
-<!-- ログイン画面 -->
+<!-- ログイン / 新規登録画面 -->
 <div id="login-screen">
   <div class="login-card">
     <h2 style="font-size:1.15rem; margin-bottom:4px;">☕ coffee-recipe-site</h2>
-    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:14px;">ログインしてデータにアクセスしてください。</p>
-    <form onsubmit="handleLogin(event)">
+    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">ログインまたは新規登録を行ってください。</p>
+
+    <div class="auth-mode-tabs">
+      <button type="button" id="tab-mode-login" class="auth-mode-tab active" onclick="switchAuthMode('login')">ログイン</button>
+      <button type="button" id="tab-mode-register" class="auth-mode-tab" onclick="switchAuthMode('register')">新規登録</button>
+    </div>
+
+    <form id="login-form" onsubmit="handleLogin(event)">
       <div class="form-group">
         <label>ユーザー名</label>
         <input type="text" id="login-user" required placeholder="例：haruto" />
@@ -354,6 +383,22 @@
         <input type="password" id="login-pass" required placeholder="パスコードを入力" />
       </div>
       <button type="submit" class="btn btn-primary btn-block" id="btn-login">ログイン</button>
+    </form>
+
+    <form id="register-form" style="display:none;" onsubmit="handleRegister(event)">
+      <div class="form-group">
+        <label>希望ユーザー名 *</label>
+        <input type="text" id="reg-user" required placeholder="例：haruto" />
+      </div>
+      <div class="form-group">
+        <label>パスコード（4文字以上） *</label>
+        <input type="password" id="reg-pass" minlength="4" required placeholder="パスコードを設定" />
+      </div>
+      <div class="form-group">
+        <label>よく使うミル（任意）</label>
+        <input type="text" id="reg-grinder" placeholder="例：TIMEMORE C3 MAX PRO" />
+      </div>
+      <button type="submit" class="btn btn-accent btn-block" id="btn-register">アカウントを作成して開始</button>
     </form>
   </div>
 </div>
@@ -859,6 +904,14 @@
     }
   });
 
+  function switchAuthMode(mode) {
+    const isReg = mode === 'register';
+    document.getElementById('tab-mode-login').classList.toggle('active', !isReg);
+    document.getElementById('tab-mode-register').classList.toggle('active', isReg);
+    document.getElementById('login-form').style.display = isReg ? 'none' : 'block';
+    document.getElementById('register-form').style.display = isReg ? 'block' : 'none';
+  }
+
   function showLoginScreen() {
     document.getElementById('login-screen').classList.remove('hidden');
   }
@@ -891,6 +944,55 @@
     }
   }
 
+  async function handleRegister(e) {
+    e.preventDefault();
+    if (!GAS_API_URL || GAS_API_URL.includes('YOUR_GAS_WEB_APP_URL')) {
+      alert('GAS_API_URL にGASのURLを設定してください。');
+      return;
+    }
+    const btn = document.getElementById('btn-register');
+    const displayName = document.getElementById('reg-user').value.trim();
+    const passcode = document.getElementById('reg-pass').value;
+    const defaultGrinder = document.getElementById('reg-grinder').value.trim() || 'TIMEMORE C3 MAX PRO';
+
+    btn.disabled = true;
+    btn.textContent = '登録中...';
+
+    try {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'registerUser',
+          data: {
+            display_name: displayName,
+            passcode,
+            default_grinder: defaultGrinder
+          }
+        })
+      });
+      const data = await res.json();
+      btn.disabled = false;
+      btn.textContent = 'アカウントを作成して開始';
+
+      if (data.status === 'ok') {
+        appState.auth = { display_name: displayName, passcode };
+        appState.profile = data.profile || { display_name: displayName, default_grinder: defaultGrinder };
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(appState.auth));
+        hideLoginScreen();
+        showToast('✅ 新規登録が完了しました');
+        await syncAllData(false);
+      } else {
+        showToast('❌ ' + (data.message || '登録に失敗しました'));
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'アカウントを作成して開始';
+      showToast('通信エラー');
+      console.error(err);
+    }
+  }
+
   function logoutUser() {
     if (!confirm('ログアウトしますか？')) return;
     resetTimer();
@@ -898,6 +1000,7 @@
     localStorage.removeItem(AUTH_STORAGE_KEY);
     localStorage.removeItem('coffee_recipe_site_cache_v2');
     document.getElementById('login-pass').value = '';
+    switchAuthMode('login');
     showLoginScreen();
   }
 
