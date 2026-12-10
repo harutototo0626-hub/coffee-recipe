@@ -134,7 +134,32 @@
     }
     .check-inline input { width: auto; }
 
-    /* カスタムプルダウン（空欄でも全候補表示＋小さい×削除＋自由入力） */
+    /* 絞り込み検索バー */
+    .filter-panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .filter-top-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .filter-sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .filter-sub-row select {
+      padding: 7px 9px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    /* カスタムプルダウン */
     .combo-wrap { position: relative; }
     .combo-input-row { position: relative; display: flex; align-items: center; }
     .combo-input-row input { padding-right: 34px; }
@@ -482,6 +507,27 @@
       border-left: 3px solid var(--accent);
     }
 
+    .logout-screen-box {
+      text-align: center;
+      padding: 12px 4px;
+    }
+    .logout-account-pill {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin: 10px 0 14px;
+    }
+    .logout-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
     .toast {
       position: fixed;
       top: 64px;
@@ -625,45 +671,89 @@
     </div>
   </section>
 
-  <!-- 1. レシピ一覧 -->
+  <!-- 1. レシピ一覧（絞り込み検索付き） -->
   <section id="view-recipes" class="view active">
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <input type="text" id="recipe-search" placeholder="レシピ名・参考元・豆・器具・クリック数で検索..." oninput="renderRecipes()" />
-      <button class="btn btn-primary" style="white-space:nowrap;" onclick="openRecipeModal(null, 'recipe')">＋ 新規</button>
+    <div class="filter-panel">
+      <div class="filter-top-row">
+        <input type="text" id="recipe-search" placeholder="キーワード検索（レシピ名・クリック数・メモ等）" oninput="renderRecipes()" />
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="openRecipeModal(null, 'recipe')">＋ 新規</button>
+      </div>
+      <div class="filter-sub-row">
+        <select id="recipe-filter-bean" onchange="renderRecipes()">
+          <option value="ALL">🫘 すべての豆</option>
+        </select>
+        <select id="recipe-filter-dripper" onchange="renderRecipes()">
+          <option value="ALL">🧰 すべてのドリッパー</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline" onclick="resetRecipeFilters()">解除</button>
+      </div>
     </div>
     <div id="recipes-list"></div>
   </section>
 
-  <!-- 2. 抽出記録一覧 -->
+  <!-- 2. 抽出記録一覧（絞り込み検索付き） -->
   <section id="view-logs" class="view">
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <input type="text" id="log-search" placeholder="抽出記録・豆・感じた風味・メモで検索..." oninput="renderLogs()" />
-      <button class="btn btn-accent" style="white-space:nowrap;" onclick="openLogModal(null)">＋ 記録</button>
+    <div class="filter-panel">
+      <div class="filter-top-row">
+        <input type="text" id="log-search" placeholder="キーワード検索（記録名・感じた風味・メモ等）" oninput="renderLogs()" />
+        <button class="btn btn-accent" style="white-space:nowrap;" onclick="openLogModal(null)">＋ 記録</button>
+      </div>
+      <div class="filter-sub-row">
+        <select id="log-filter-bean" onchange="renderLogs()">
+          <option value="ALL">🫘 すべての豆</option>
+        </select>
+        <select id="log-filter-rating" onchange="renderLogs()">
+          <option value="ALL">👅 すべての評価</option>
+          <option value="SWEET4">甘み 4以上</option>
+          <option value="ACID4">酸味 4以上</option>
+          <option value="BITTER4">苦味 4以上</option>
+          <option value="BODY4">コク 4以上</option>
+          <option value="CLEAN4">クリーン 4以上</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline" onclick="resetLogFilters()">解除</button>
+      </div>
     </div>
     <div id="logs-list"></div>
   </section>
 
-  <!-- 3. 豆ライブラリ -->
+  <!-- 3. 豆ライブラリ（絞り込み検索付き） -->
   <section id="view-beans" class="view">
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <input type="text" id="bean-search" placeholder="豆名・店名/ロースター・産地・精製法で検索..." oninput="renderBeans()" />
-      <button class="btn btn-primary" style="white-space:nowrap;" onclick="openBeanModal()">＋ 豆登録</button>
+    <div class="filter-panel">
+      <div class="filter-top-row">
+        <input type="text" id="bean-search" placeholder="キーワード検索（豆名・店名・産地・フレーバー等）" oninput="renderBeans()" />
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="openBeanModal()">＋ 豆登録</button>
+      </div>
+      <div class="filter-sub-row">
+        <select id="bean-filter-roast" onchange="renderBeans()">
+          <option value="ALL">🔥 すべての焙煎度</option>
+        </select>
+        <select id="bean-filter-process" onchange="renderBeans()">
+          <option value="ALL">💧 すべての精製法</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline" onclick="resetBeanFilters()">解除</button>
+      </div>
     </div>
     <div id="beans-list"></div>
   </section>
 
-  <!-- 4. 所持器具管理タブ -->
+  <!-- 4. 所持器具管理タブ（絞り込み検索付き） -->
   <section id="view-gear" class="view">
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <select id="gear-filter-cat" onchange="renderGearList()">
-        <option value="ALL">すべての器具種類</option>
-        <option value="ドリッパー">ドリッパー</option>
-        <option value="ペーパー">ペーパー・フィルター</option>
-        <option value="ミル">ミル</option>
-        <option value="ケトル">ケトル</option>
-        <option value="その他">サーバー・その他</option>
-      </select>
-      <button class="btn btn-primary" style="white-space:nowrap;" onclick="openGearModal()">＋ 器具登録</button>
+    <div class="filter-panel">
+      <div class="filter-top-row">
+        <input type="text" id="gear-search" placeholder="器具名・メモで検索..." oninput="renderGearList()" />
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="openGearModal()">＋ 器具登録</button>
+      </div>
+      <div class="filter-sub-row" style="grid-template-columns: 1fr auto;">
+        <select id="gear-filter-cat" onchange="renderGearList()">
+          <option value="ALL">🧰 すべての器具種類</option>
+          <option value="ドリッパー">ドリッパー</option>
+          <option value="ペーパー">ペーパー・フィルター</option>
+          <option value="ミル">ミル</option>
+          <option value="ケトル">ケトル</option>
+          <option value="その他">サーバー・その他</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline" onclick="resetGearFilters()">解除</button>
+      </div>
     </div>
     <div id="gear-list-container"></div>
   </section>
@@ -732,7 +822,26 @@
     </div>
 
     <div class="card">
-      <button type="button" class="btn btn-danger btn-block" onclick="logoutUser()">ログアウト</button>
+      <div class="card-title"><span>🚪 アカウント操作</span></div>
+      <button type="button" class="btn btn-danger btn-block" onclick="openLogoutScreen()">ログアウト画面へ進む</button>
+    </div>
+  </section>
+
+  <!-- ログアウト専用画面 -->
+  <section id="view-logout" class="view">
+    <div class="card">
+      <div class="logout-screen-box">
+        <div style="font-size:2rem;">🚪</div>
+        <h2 style="font-size:1.1rem; margin-top:4px;">ログアウト確認</h2>
+        <div class="logout-account-pill" id="logout-user-label">ログイン中: -</div>
+        <p style="font-size:0.86rem; color:var(--muted);">
+          ログアウトするとこの端末のログイン状態が解除され、ログイン画面に戻ります。
+        </p>
+        <div class="logout-actions">
+          <button type="button" class="btn btn-outline" onclick="switchTab('mypage')">← マイページに戻る</button>
+          <button type="button" class="btn btn-danger" onclick="executeLogout()">ログアウトする</button>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -905,7 +1014,6 @@
         </div>
         <div id="step-editor-list"></div>
 
-        <!-- ドリッパーを上げるタイミング：〇投の一番最後に配置 -->
         <div class="step-edit-card" style="background:#fff9f5; border-color:#f3d2b3;">
           <div class="step-edit-top"><span>☕ 最後：ドリッパーを上げるタイミング</span></div>
           <div class="grid-2">
@@ -959,7 +1067,6 @@
       <input type="hidden" id="log-ref" />
       <input type="hidden" id="log-brewed-at" />
 
-      <!-- ページ1：味・メモ -->
       <div class="wizard-panel log-wiz-panel active">
         <div class="form-group">
           <label>記録タイトル *</label>
@@ -988,10 +1095,9 @@
         <button type="submit" class="btn btn-accent btn-block" id="btn-save-log-p1">抽出記録を保存</button>
       </div>
 
-      <!-- ページ2：時間・実測 -->
       <div class="wizard-panel log-wiz-panel">
         <div class="helper-box">
-          タイマーで記録した秒数が最初から入っています。手入力での修正や追加も可能です。
+          ここで入力した「各投の終了時間」や「ドリッパーを上げた時間・タイミング」は、抽出記録一覧から「レシピとして保存」を押したときにもレシピの開始秒数・上げ目安に反映されます。
         </div>
 
         <div style="margin-bottom:8px;"><strong style="font-size:0.9rem;">⏱️ 各投の注ぎ終了時間（秒）</strong></div>
@@ -1011,7 +1117,7 @@
         <div class="grid-2">
           <div class="form-group">
             <label>ドリッパーを上げたタイミングメモ</label>
-            <input type="text" id="log-lift-timing" placeholder="例：落ち切る2秒前に上げた" />
+            <input type="text" id="log-lift-timing" placeholder="例：水面が粉に落ち切る直前" />
           </div>
           <div class="form-group">
             <label>トータル抽出時間（秒）</label>
@@ -1022,7 +1128,6 @@
         <button type="submit" class="btn btn-accent btn-block" id="btn-save-log-p2">抽出記録を保存</button>
       </div>
 
-      <!-- ページ3：抽出条件 -->
       <div class="wizard-panel log-wiz-panel">
         <div class="helper-box">
           レシピから変えた箇所があれば、そのまま書き換えて記録できます。
@@ -1286,7 +1391,7 @@
     }
   });
 
-  // ================= カスタムプルダウン（全表示＋小さい×削除） =================
+  // ================= カスタムプルダウン =================
   function getHiddenOptionsMap() {
     try {
       return JSON.parse(localStorage.getItem(HIDDEN_OPTIONS_KEY) || '{}');
@@ -1314,12 +1419,10 @@
       results.push({ name: clean, sourceLabel, gearId });
     };
 
-    // 1. 所持器具（Gear）を最優先で表示
     appState.gear
       .filter(g => g.category === cat)
       .forEach(g => addItem(g.name, '所持器具', g.gear_id));
 
-    // 2. 過去のレシピ・抽出記録・豆履歴からも候補収集（不要なら×で消せる）
     if (cat === 'ドリッパー') {
       appState.recipes.forEach(r => addItem(r.dripper, '履歴'));
       appState.logs.forEach(l => addItem(l.dripper, '履歴'));
@@ -1390,7 +1493,6 @@
         });
       };
 
-      // 最初は空欄のまま全項目を表示
       input.addEventListener('focus', () => openAndRender(false));
       arrow.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1401,7 +1503,6 @@
           openAndRender(false);
         }
       });
-      // 文字を打ち始めたら絞り込み
       input.addEventListener('input', () => openAndRender(true));
     });
 
@@ -1418,7 +1519,7 @@
     });
   }
 
-  // ================= 認証・画面切替 =================
+  // ================= 認証・ログアウト画面・画面切替 =================
   function switchAuthMode(mode) {
     const isReg = mode === 'register';
     document.getElementById('tab-mode-login').classList.toggle('active', !isReg);
@@ -1504,15 +1605,23 @@
     }
   }
 
-  function logoutUser() {
-    if (!confirm('ログアウトしますか？')) return;
+  function openLogoutScreen() {
+    const name = (appState.profile && appState.profile.display_name) || (appState.auth && appState.auth.display_name) || '-';
+    document.getElementById('logout-user-label').textContent = `ログイン中: ${name}`;
+    switchTab('logout');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function executeLogout() {
     resetTimerState();
     appState.auth = null;
     localStorage.removeItem(AUTH_STORAGE_KEY);
     localStorage.removeItem('coffee_recipe_site_cache_v3');
     document.getElementById('login-pass').value = '';
     switchAuthMode('login');
+    switchTab('recipes');
     showLoginScreen();
+    showToast('ログアウトしました');
   }
 
   function showToast(msg) {
@@ -1528,9 +1637,12 @@
     document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
     document.getElementById('view-' + tabName).classList.add('active');
 
-    if (tabName !== 'brew') {
+    if (tabName !== 'brew' && tabName !== 'logout') {
       const targetBtn = btn || document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (targetBtn) targetBtn.classList.add('active');
+    } else if (tabName === 'logout') {
+      const mpBtn = document.querySelector('.nav-item[data-tab="mypage"]');
+      if (mpBtn) mpBtn.classList.add('active');
     }
   }
 
@@ -1609,6 +1721,7 @@
   }
 
   function refreshAllUI() {
+    populateFilterDropdowns();
     renderRecipes();
     renderLogs();
     renderBeans();
@@ -1618,6 +1731,72 @@
       renderBrewSessionHeader();
       updateBrewDisplay(elapsedMs / 1000);
     }
+  }
+
+  // ================= 各タブの絞り込み候補を自動生成 =================
+  function populateFilterDropdowns() {
+    // レシピ用：豆・ドリッパー
+    const recBeanSel = document.getElementById('recipe-filter-bean');
+    const prevRecBean = recBeanSel.value;
+    recBeanSel.innerHTML = '<option value="ALL">🫘 すべての豆</option>' +
+      appState.beans.map(b => `<option value="${b.bean_id}">${esc(b.bean_name)}</option>`).join('');
+    if ([...recBeanSel.options].some(o => o.value === prevRecBean)) recBeanSel.value = prevRecBean;
+
+    const recDripSel = document.getElementById('recipe-filter-dripper');
+    const prevRecDrip = recDripSel.value;
+    const drippers = [...new Set(appState.recipes.map(r => String(r.dripper || '').trim()).filter(Boolean))];
+    recDripSel.innerHTML = '<option value="ALL">🧰 すべてのドリッパー</option>' +
+      drippers.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    if ([...recDripSel.options].some(o => o.value === prevRecDrip)) recDripSel.value = prevRecDrip;
+
+    // 抽出記録用：豆
+    const logBeanSel = document.getElementById('log-filter-bean');
+    const prevLogBean = logBeanSel.value;
+    logBeanSel.innerHTML = '<option value="ALL">🫘 すべての豆</option>' +
+      appState.beans.map(b => `<option value="${b.bean_id}">${esc(b.bean_name)}</option>`).join('');
+    if ([...logBeanSel.options].some(o => o.value === prevLogBean)) logBeanSel.value = prevLogBean;
+
+    // 豆用：焙煎度・精製方法
+    const beanRoastSel = document.getElementById('bean-filter-roast');
+    const prevRoast = beanRoastSel.value;
+    const roasts = [...new Set(appState.beans.map(b => String(b.roast_level || '').trim()).filter(Boolean))];
+    beanRoastSel.innerHTML = '<option value="ALL">🔥 すべての焙煎度</option>' +
+      roasts.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+    if ([...beanRoastSel.options].some(o => o.value === prevRoast)) beanRoastSel.value = prevRoast;
+
+    const beanProcSel = document.getElementById('bean-filter-process');
+    const prevProc = beanProcSel.value;
+    const procs = [...new Set(appState.beans.map(b => String(b.process || '').trim()).filter(Boolean))];
+    beanProcSel.innerHTML = '<option value="ALL">💧 すべての精製法</option>' +
+      procs.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    if ([...beanProcSel.options].some(o => o.value === prevProc)) beanProcSel.value = prevProc;
+  }
+
+  function resetRecipeFilters() {
+    document.getElementById('recipe-search').value = '';
+    document.getElementById('recipe-filter-bean').value = 'ALL';
+    document.getElementById('recipe-filter-dripper').value = 'ALL';
+    renderRecipes();
+  }
+
+  function resetLogFilters() {
+    document.getElementById('log-search').value = '';
+    document.getElementById('log-filter-bean').value = 'ALL';
+    document.getElementById('log-filter-rating').value = 'ALL';
+    renderLogs();
+  }
+
+  function resetBeanFilters() {
+    document.getElementById('bean-search').value = '';
+    document.getElementById('bean-filter-roast').value = 'ALL';
+    document.getElementById('bean-filter-process').value = 'ALL';
+    renderBeans();
+  }
+
+  function resetGearFilters() {
+    document.getElementById('gear-search').value = '';
+    document.getElementById('gear-filter-cat').value = 'ALL';
+    renderGearList();
   }
 
   function calcDaysSince(dateStr) {
@@ -1646,13 +1825,20 @@
   // ================= 所持器具管理（GEAR） =================
   function renderGearList() {
     const filterCat = document.getElementById('gear-filter-cat').value;
+    const q = (document.getElementById('gear-search').value || '').toLowerCase();
     const container = document.getElementById('gear-list-container');
     const categories = ['ドリッパー', 'ペーパー', 'ミル', 'ケトル', 'その他'];
     const targetCats = filterCat === 'ALL' ? categories : [filterCat];
 
     let html = '';
     targetCats.forEach(cat => {
-      const items = appState.gear.filter(g => g.category === cat);
+      const items = appState.gear.filter(g => {
+        if (g.category !== cat) return false;
+        if (!q) return true;
+        return `${g.name} ${g.note || ''}`.toLowerCase().includes(q);
+      });
+      if (q && items.length === 0) return;
+
       html += `<div class="gear-cat-header">${cat}（${items.length}）</div>`;
       if (items.length === 0) {
         html += `<div class="card" style="font-size:0.84rem; color:var(--muted);">登録されている${cat}はありません</div>`;
@@ -1673,7 +1859,7 @@
         `).join('');
       }
     });
-    container.innerHTML = html;
+    container.innerHTML = html || '<div class="card" style="text-align:center; color:var(--muted);">条件に一致する器具がありません</div>';
   }
 
   function openGearModal(gearId = null) {
@@ -2107,9 +2293,14 @@
   // ================= 1. レシピ一覧＆モーダル =================
   function renderRecipes() {
     const q = (document.getElementById('recipe-search').value || '').toLowerCase();
+    const filterBean = document.getElementById('recipe-filter-bean').value;
+    const filterDripper = document.getElementById('recipe-filter-dripper').value;
     const listEl = document.getElementById('recipes-list');
 
     const filtered = appState.recipes.filter(r => {
+      if (filterBean !== 'ALL' && String(r.bean_id || '') !== filterBean) return false;
+      if (filterDripper !== 'ALL' && String(r.dripper || '').trim() !== filterDripper) return false;
+      if (!q) return true;
       const bean = appState.beans.find(b => b.bean_id === r.bean_id);
       const text = [
         r.title, r.reference_source, r.dripper, r.grinder, r.grind_clicks,
@@ -2119,7 +2310,7 @@
     });
 
     if (filtered.length === 0) {
-      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">レシピがありません</div>';
+      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">条件に一致するレシピがありません</div>';
       return;
     }
 
@@ -2156,6 +2347,23 @@
     }).join('');
   }
 
+  function parsePourTimesFromMemo(memoText) {
+    const map = {};
+    const m = String(memoText || '').match(/\[各投終了時間\]\s*([^\n]+)/);
+    if (!m) return map;
+    m[1].split('/').forEach(part => {
+      const mm = part.trim().match(/(\d+)投目[:：]\s*(\d+)秒/);
+      if (mm) {
+        map[Number(mm[1])] = Number(mm[2]);
+      }
+    });
+    return map;
+  }
+
+  function stripPourPrefixFromMemo(memoText) {
+    return String(memoText || '').replace(/^\[各投終了時間\][^\n]*\n?/, '').trim();
+  }
+
   function openRecipeModal(sourceId = null, mode = 'recipe') {
     const beanSel = document.getElementById('rec-bean-id');
     beanSel.innerHTML = '<option value="">-- 豆を選択しない --</option>' +
@@ -2184,10 +2392,37 @@
       document.getElementById('rec-tip').value = l.tip_memo || '';
       document.getElementById('rec-coffee-g').value = l.coffee_g || 15;
       document.getElementById('rec-water-g').value = l.total_water_g || 240;
-      document.getElementById('rec-lift-sec').value = l.lift_sec || '';
+      document.getElementById('rec-lift-sec').value = l.lift_sec || l.actual_time_sec || '';
       document.getElementById('rec-lift-timing').value = l.lift_timing || '';
-      document.getElementById('rec-memo').value = l.memo || '';
-      (l.steps || []).forEach(st => addStepEditorRow(st));
+      document.getElementById('rec-memo').value = stripPourPrefixFromMemo(l.memo);
+
+      // 各投終了時間（1投目終了→2投目開始秒数、2投目終了→3投目開始秒数…）を反映
+      const pourMap = parsePourTimesFromMemo(l.memo);
+      const baseSteps = (l.steps && l.steps.length > 0) ? l.steps : [];
+      if (baseSteps.length > 0) {
+        baseSteps.forEach((st, idx) => {
+          const prevEndSec = idx === 0 ? 0 : pourMap[idx];
+          const nextStartSec = (prevEndSec !== undefined && prevEndSec !== '') ? prevEndSec : (st.start_sec ?? 0);
+          addStepEditorRow({
+            ...st,
+            start_sec: nextStartSec
+          });
+        });
+      } else {
+        // ステップ配列が空でも各投終了時間が入力されていればそこからステップ生成
+        const stepNums = Object.keys(pourMap).map(Number).sort((a, b) => a - b);
+        stepNums.forEach((sNum, idx) => {
+          const startSec = idx === 0 ? 0 : (pourMap[stepNums[idx - 1]] ?? 0);
+          addStepEditorRow({
+            start_sec: startSec,
+            temp_c: 90,
+            pour_g: 50,
+            target_total_g: (idx + 1) * 50,
+            pour_style: '',
+            action_memo: ''
+          });
+        });
+      }
     } else if (sourceId) {
       const r = appState.recipes.find(x => x.recipe_id === sourceId);
       if (!r) return;
@@ -2267,7 +2502,6 @@
       : '';
   }
 
-  // スイッチ欄を削除したシンプルなステップ入力行
   function addStepEditorRow(st = {}) {
     const list = document.getElementById('step-editor-list');
     const idx = list.children.length + 1;
@@ -2375,9 +2609,19 @@
   // ================= 2. 抽出記録（LOGS） =================
   function renderLogs() {
     const q = (document.getElementById('log-search').value || '').toLowerCase();
+    const filterBean = document.getElementById('log-filter-bean').value;
+    const filterRating = document.getElementById('log-filter-rating').value;
     const listEl = document.getElementById('logs-list');
 
     const filtered = appState.logs.filter(l => {
+      if (filterBean !== 'ALL' && String(l.bean_id || '') !== filterBean) return false;
+      if (filterRating === 'SWEET4' && Number(l.rating_sweet || 0) < 4) return false;
+      if (filterRating === 'ACID4' && Number(l.rating_acid || 0) < 4) return false;
+      if (filterRating === 'BITTER4' && Number(l.rating_bitter || 0) < 4) return false;
+      if (filterRating === 'BODY4' && Number(l.rating_body || 0) < 4) return false;
+      if (filterRating === 'CLEAN4' && Number(l.rating_clean || 0) < 4) return false;
+      if (!q) return true;
+
       const bean = appState.beans.find(b => b.bean_id === l.bean_id);
       const text = [
         l.title, l.dripper, l.grinder, l.grind_clicks, l.tasted_flavor,
@@ -2387,7 +2631,7 @@
     });
 
     if (filtered.length === 0) {
-      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">抽出記録がありません</div>';
+      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">条件に一致する抽出記録がありません</div>';
       return;
     }
 
@@ -2401,7 +2645,7 @@
           </div>
           <div class="meta-pills">
             ${bean ? `<span class="badge badge-tag">🫘 ${esc(bean.bean_name)}</span>${formatDateBadge(bean)}` : ''}
-            ${l.lift_sec ? `<span class="badge badge-warn">☕ 上げ ${formatSec(l.lift_sec)}</span>` : ''}
+            ${l.lift_sec ? `<span class="badge badge-warn">☕ 上げ ${formatSec(l.lift_sec)}${l.lift_timing ? ` (${esc(l.lift_timing)})` : ''}</span>` : ''}
             ${l.actual_time_sec ? `<span class="badge badge-tag">⏱️ ${formatSec(l.actual_time_sec)}</span>` : ''}
             ${l.actual_yield_g ? `<span class="badge badge-tag">抽出 ${l.actual_yield_g}g</span>` : ''}
             ${l.coffee_g ? `<span class="badge badge-tag">${l.coffee_g}g / ${l.total_water_g}g</span>` : ''}
@@ -2425,19 +2669,6 @@
   function openLogModalById(logId) {
     const l = appState.logs.find(x => x.log_id === logId);
     if (l) openLogModal(l);
-  }
-
-  function parsePourTimesFromMemo(memoText) {
-    const map = {};
-    const m = String(memoText || '').match(/\[各投終了時間\]\s*([^\n]+)/);
-    if (!m) return map;
-    m[1].split('/').forEach(part => {
-      const mm = part.trim().match(/(\d+)投目[:：]\s*(\d+)秒/);
-      if (mm) {
-        map[Number(mm[1])] = Number(mm[2]);
-      }
-    });
-    return map;
   }
 
   function buildLogPourTimesEditor(steps, pourEndTimesArr = [], memoText = '') {
@@ -2521,7 +2752,7 @@
     document.getElementById('log-rate-body').value = d.rating_body || 3;
     document.getElementById('log-rate-clean').value = d.rating_clean || 3;
     document.getElementById('log-tasted-flavor').value = d.tasted_flavor || '';
-    document.getElementById('log-memo').value = d.memo || '';
+    document.getElementById('log-memo').value = stripPourPrefixFromMemo(d.memo);
 
     const steps = d.steps || [];
     buildLogPourTimesEditor(steps, d.pour_end_times || [], d.memo || '');
@@ -2555,8 +2786,7 @@
       }
     });
 
-    let memoVal = document.getElementById('log-memo').value || '';
-    memoVal = memoVal.replace(/^\[各投終了時間\][^\n]*\n?/, '');
+    let memoVal = stripPourPrefixFromMemo(document.getElementById('log-memo').value);
     if (pourParts.length > 0) {
       const prefix = `[各投終了時間] ${pourParts.join(' / ')}`;
       memoVal = memoVal ? `${prefix}\n${memoVal}` : prefix;
@@ -2624,9 +2854,14 @@
 
   function renderBeans() {
     const q = (document.getElementById('bean-search').value || '').toLowerCase();
+    const filterRoast = document.getElementById('bean-filter-roast').value;
+    const filterProc = document.getElementById('bean-filter-process').value;
     const listEl = document.getElementById('beans-list');
 
     const filtered = appState.beans.filter(b => {
+      if (filterRoast !== 'ALL' && String(b.roast_level || '').trim() !== filterRoast) return false;
+      if (filterProc !== 'ALL' && String(b.process || '').trim() !== filterProc) return false;
+      if (!q) return true;
       const text = [
         b.bean_name, b.shop_roaster, b.source_area, b.origin, b.farm_lot,
         b.variety, b.process, b.roast_level, b.official_flavor, b.memo
@@ -2635,7 +2870,7 @@
     });
 
     if (filtered.length === 0) {
-      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">豆がありません</div>';
+      listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">条件に一致する豆がありません</div>';
       return;
     }
 
