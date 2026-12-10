@@ -16,8 +16,6 @@
       --border: #e4ddd5;
       --open-bg: #e3f5ea;
       --open-text: #166534;
-      --close-bg: #fee2e2;
-      --close-text: #991b1b;
       --warn-bg: #fef3c7;
       --warn-text: #92400e;
       --danger: #dc2626;
@@ -73,7 +71,7 @@
       border: none;
       background: none;
       padding: 9px 2px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--muted);
       display: flex;
       flex-direction: column;
@@ -112,7 +110,7 @@
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       background: #fff;
       color: var(--text);
       font-family: inherit;
@@ -135,6 +133,67 @@
       margin-top: 6px;
     }
     .check-inline input { width: auto; }
+
+    /* カスタムプルダウン（空欄でも全候補表示＋小さい×削除＋自由入力） */
+    .combo-wrap { position: relative; }
+    .combo-input-row { position: relative; display: flex; align-items: center; }
+    .combo-input-row input { padding-right: 34px; }
+    .combo-arrow {
+      position: absolute;
+      right: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+    .combo-dropdown {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.14);
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 80;
+    }
+    .combo-dropdown.open { display: block; }
+    .combo-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      border-bottom: 1px solid #f2ede7;
+      font-size: 0.9rem;
+      cursor: pointer;
+      gap: 8px;
+    }
+    .combo-option:last-child { border-bottom: none; }
+    .combo-option:hover { background: #faf6f1; }
+    .combo-opt-label { flex: 1; word-break: break-word; }
+    .combo-opt-sub { font-size: 0.72rem; color: var(--muted); margin-left: 4px; }
+    .combo-del-btn {
+      border: none;
+      background: #f3ece4;
+      color: var(--muted);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .combo-del-btn:hover { background: #fee2e2; color: var(--danger); }
+    .combo-empty { padding: 10px; font-size: 0.82rem; color: var(--muted); text-align: center; }
 
     .btn {
       border: none;
@@ -277,7 +336,6 @@
       font-weight: 700;
     }
     .badge-open { background: var(--open-bg); color: var(--open-text); }
-    .badge-close { background: var(--close-bg); color: var(--close-text); }
     .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
     .badge-tag { background: var(--primary-light); color: var(--primary); }
 
@@ -415,6 +473,15 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
 
+    .gear-cat-header {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 12px 0 6px;
+      padding-left: 6px;
+      border-left: 3px solid var(--accent);
+    }
+
     .toast {
       position: fixed;
       top: 64px;
@@ -503,7 +570,7 @@
       <div class="big-target-card">
         <div class="big-target-label">
           <span id="cur-step-badge">第1投目</span>
-          <span id="cur-step-temp-sw">-</span>
+          <span id="cur-step-temp">-</span>
         </div>
         <div class="big-target-main" id="cur-step-big-text">
           <em>00:00</em> までに <em>0g</em>
@@ -522,7 +589,6 @@
         <button id="btn-pour-done" class="btn btn-success" onclick="completeCurrentPour()">💧 1投目注ぎ終了</button>
       </div>
 
-      <!-- 予定最終投が終わったあとの選択肢（投数追加 / ドリッパー上げ記録） -->
       <div id="post-final-box" class="post-final-box">
         <div style="font-size:0.8rem; color:#ffd166; font-weight:700;">
           予定の最終投が終了しました — 次の操作を選択
@@ -586,7 +652,23 @@
     <div id="beans-list"></div>
   </section>
 
-  <!-- 4. マイページ -->
+  <!-- 4. 所持器具管理タブ -->
+  <section id="view-gear" class="view">
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <select id="gear-filter-cat" onchange="renderGearList()">
+        <option value="ALL">すべての器具種類</option>
+        <option value="ドリッパー">ドリッパー</option>
+        <option value="ペーパー">ペーパー・フィルター</option>
+        <option value="ミル">ミル</option>
+        <option value="ケトル">ケトル</option>
+        <option value="その他">サーバー・その他</option>
+      </select>
+      <button class="btn btn-primary" style="white-space:nowrap;" onclick="openGearModal()">＋ 器具登録</button>
+    </div>
+    <div id="gear-list-container"></div>
+  </section>
+
+  <!-- 5. マイページ -->
   <section id="view-mypage" class="view">
     <div class="card">
       <div class="card-title"><span>👤 マイページ設定</span></div>
@@ -604,21 +686,45 @@
         <div class="grid-2">
           <div class="form-group">
             <label>よく使うミル（デフォルト）</label>
-            <input type="text" id="mp-grinder" placeholder="例：TIMEMORE C3 MAX PRO" />
+            <div class="combo-wrap" data-combo-cat="ミル">
+              <div class="combo-input-row">
+                <input type="text" id="mp-grinder" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>よく使うドリッパー（デフォルト）</label>
-            <input type="text" id="mp-dripper" placeholder="例：HARIO スイッチ 02（ガラス）" />
+            <div class="combo-wrap" data-combo-cat="ドリッパー">
+              <div class="combo-input-row">
+                <input type="text" id="mp-dripper" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
         </div>
         <div class="grid-2">
           <div class="form-group">
             <label>よく使うペーパー仕様（デフォルト）</label>
-            <input type="text" id="mp-filter" placeholder="例：V60純正ペーパー（リンス済）" />
+            <div class="combo-wrap" data-combo-cat="ペーパー">
+              <div class="combo-input-row">
+                <input type="text" id="mp-filter" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>よく使うケトル（デフォルト）</label>
-            <input type="text" id="mp-kettle" placeholder="例：細口ケトル" />
+            <div class="combo-wrap" data-combo-cat="ケトル">
+              <div class="combo-input-row">
+                <input type="text" id="mp-kettle" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
         </div>
         <button type="submit" class="btn btn-primary btn-block" id="btn-save-profile">設定を保存</button>
@@ -635,8 +741,42 @@
   <button class="nav-item active" data-tab="recipes" onclick="switchTab('recipes', this)"><span class="nav-icon">📋</span><span>レシピ</span></button>
   <button class="nav-item" data-tab="logs" onclick="switchTab('logs', this)"><span class="nav-icon">📝</span><span>抽出記録</span></button>
   <button class="nav-item" data-tab="beans" onclick="switchTab('beans', this)"><span class="nav-icon">🫘</span><span>豆</span></button>
+  <button class="nav-item" data-tab="gear" onclick="switchTab('gear', this)"><span class="nav-icon">🧰</span><span>器具</span></button>
   <button class="nav-item" data-tab="mypage" onclick="switchTab('mypage', this)"><span class="nav-icon">👤</span><span>マイページ</span></button>
 </nav>
+
+<!-- 器具登録・編集モーダル -->
+<div id="gear-modal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="card-title">
+      <span id="gear-modal-title">所持器具の登録</span>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('gear-modal')">✕ 閉じる</button>
+    </div>
+    <form id="gear-form" onsubmit="saveGear(event)">
+      <input type="hidden" id="gear-id" />
+      <input type="hidden" id="gear-created" />
+      <div class="form-group">
+        <label>器具の種類 *</label>
+        <select id="gear-category" required>
+          <option value="ドリッパー">ドリッパー</option>
+          <option value="ペーパー">ペーパー・フィルター</option>
+          <option value="ミル">ミル</option>
+          <option value="ケトル">ケトル</option>
+          <option value="その他">サーバー・その他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>器具名 *</label>
+        <input type="text" id="gear-name" required placeholder="例：HARIO スイッチ 02（耐熱ガラス）" />
+      </div>
+      <div class="form-group">
+        <label>メモ（特徴・サイズ・用途など）</label>
+        <input type="text" id="gear-note" placeholder="例：1〜4杯用、浸漬・透過ハイブリッド用" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="btn-save-gear">器具を保存</button>
+    </form>
+  </div>
+</div>
 
 <!-- レシピ登録・編集モーダル（4ページ分割） -->
 <div id="recipe-modal" class="modal-overlay">
@@ -682,35 +822,47 @@
       <div class="wizard-panel rec-wiz-panel">
         <div class="grid-3">
           <div class="form-group">
-            <label>ドリッパー</label>
-            <input type="text" id="rec-dripper" list="dripper-list" placeholder="HARIO スイッチ 02" />
-            <datalist id="dripper-list">
-              <option value="HARIO スイッチ 02（ガラス）">
-              <option value="HARIO V60 02">
-              <option value="HARIO V60 NEO">
-              <option value="KONO式 MD-41">
-              <option value="Kalita ウェーブ">
-            </datalist>
+            <label>ドリッパー（所持器具または直接入力）</label>
+            <div class="combo-wrap" data-combo-cat="ドリッパー">
+              <div class="combo-input-row">
+                <input type="text" id="rec-dripper" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>ペーパー・枚数・リンス</label>
-            <input type="text" id="rec-filter" list="filter-list" placeholder="純正2枚重ね・リンス済" />
-            <datalist id="filter-list">
-              <option value="V60純正ペーパー（リンス済）">
-              <option value="V60純正ペーパー（2枚重ね・リンス済）">
-              <option value="KONO純正ペーパー">
-            </datalist>
+            <div class="combo-wrap" data-combo-cat="ペーパー">
+              <div class="combo-input-row">
+                <input type="text" id="rec-filter" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>ケトル</label>
-            <input type="text" id="rec-kettle" placeholder="例：細口ケトル" />
+            <div class="combo-wrap" data-combo-cat="ケトル">
+              <div class="combo-input-row">
+                <input type="text" id="rec-kettle" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
         </div>
 
         <div class="grid-3">
           <div class="form-group">
-            <label>ミル</label>
-            <input type="text" id="rec-grinder" oninput="updateGrindHint()" />
+            <label>ミル（所持器具または直接入力）</label>
+            <div class="combo-wrap" data-combo-cat="ミル">
+              <div class="combo-input-row">
+                <input type="text" id="rec-grinder" placeholder="選択または直接入力" autocomplete="off" oninput="updateGrindHint()" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>クリック数</label>
@@ -729,7 +881,7 @@
         </div>
 
         <div class="form-group">
-          <label>一工夫メモ（RDT・微粉対策・予熱・スワリング・外すタイミング等）</label>
+          <label>一工夫メモ（RDT・微粉対策・予熱・スワリング・スイッチ操作等）</label>
           <textarea id="rec-tip" rows="2" placeholder="例：サーバーのみ予熱。スワリングなし。落ち切る前に外す。"></textarea>
         </div>
       </div>
@@ -747,26 +899,26 @@
         </div>
         <div id="ratio-preview" style="font-size:0.84rem; color:var(--accent); font-weight:700; margin-bottom:10px;">抽出比率: 1 : 16.0</div>
 
-        <!-- ドリッパーを上げる目安時間・タイミング -->
+        <div style="margin: 8px 0; display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:0.9rem;">💧 投数ステップ（最後にドリッパー上げ目安）</strong>
+          <button type="button" class="btn btn-sm btn-accent" onclick="addStepEditorRow()">＋ 投を追加</button>
+        </div>
+        <div id="step-editor-list"></div>
+
+        <!-- ドリッパーを上げるタイミング：〇投の一番最後に配置 -->
         <div class="step-edit-card" style="background:#fff9f5; border-color:#f3d2b3;">
-          <div class="step-edit-top"><span>☕ ドリッパーを上げるタイミング（抽出完了目安）</span></div>
+          <div class="step-edit-top"><span>☕ 最後：ドリッパーを上げるタイミング</span></div>
           <div class="grid-2">
-            <div class="form-group" style="margin-bottom:6px;">
+            <div class="form-group" style="margin-bottom:4px;">
               <label>ドリッパー上げ目安時間（秒）</label>
               <input type="number" id="rec-lift-sec" placeholder="例：180" />
             </div>
-            <div class="form-group" style="margin-bottom:6px;">
+            <div class="form-group" style="margin-bottom:4px;">
               <label>上げるタイミングの目安メモ</label>
               <input type="text" id="rec-lift-timing" placeholder="例：水面が粉に落ち切る直前" />
             </div>
           </div>
         </div>
-
-        <div style="margin: 8px 0; display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:0.9rem;">💧 投数ステップ</strong>
-          <button type="button" class="btn btn-sm btn-accent" onclick="addStepEditorRow()">＋ 投を追加</button>
-        </div>
-        <div id="step-editor-list"></div>
       </div>
 
       <div class="wizard-panel rec-wiz-panel">
@@ -807,7 +959,7 @@
       <input type="hidden" id="log-ref" />
       <input type="hidden" id="log-brewed-at" />
 
-      <!-- ページ1：味評価・自分で感じた風味・メモ（最初に表示） -->
+      <!-- ページ1：味・メモ -->
       <div class="wizard-panel log-wiz-panel active">
         <div class="form-group">
           <label>記録タイトル *</label>
@@ -836,7 +988,7 @@
         <button type="submit" class="btn btn-accent btn-block" id="btn-save-log-p1">抽出記録を保存</button>
       </div>
 
-      <!-- ページ2：各投の終了時間・ドリッパー上げ時間・実測抽出量 -->
+      <!-- ページ2：時間・実測 -->
       <div class="wizard-panel log-wiz-panel">
         <div class="helper-box">
           タイマーで記録した秒数が最初から入っています。手入力での修正や追加も可能です。
@@ -870,7 +1022,7 @@
         <button type="submit" class="btn btn-accent btn-block" id="btn-save-log-p2">抽出記録を保存</button>
       </div>
 
-      <!-- ページ3：実際に変えた/使った抽出条件 -->
+      <!-- ページ3：抽出条件 -->
       <div class="wizard-panel log-wiz-panel">
         <div class="helper-box">
           レシピから変えた箇所があれば、そのまま書き換えて記録できます。
@@ -890,22 +1042,46 @@
         <div class="grid-3">
           <div class="form-group">
             <label>ドリッパー</label>
-            <input type="text" id="log-dripper" placeholder="例：HARIO スイッチ 02" />
+            <div class="combo-wrap" data-combo-cat="ドリッパー">
+              <div class="combo-input-row">
+                <input type="text" id="log-dripper" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>ペーパー・枚数</label>
-            <input type="text" id="log-filter" placeholder="例：V60純正（リンス済）" />
+            <div class="combo-wrap" data-combo-cat="ペーパー">
+              <div class="combo-input-row">
+                <input type="text" id="log-filter" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>ケトル</label>
-            <input type="text" id="log-kettle" placeholder="例：細口ケトル" />
+            <div class="combo-wrap" data-combo-cat="ケトル">
+              <div class="combo-input-row">
+                <input type="text" id="log-kettle" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
         </div>
 
         <div class="grid-3">
           <div class="form-group">
             <label>ミル</label>
-            <input type="text" id="log-grinder" placeholder="例：TIMEMORE C3 MAX PRO" />
+            <div class="combo-wrap" data-combo-cat="ミル">
+              <div class="combo-input-row">
+                <input type="text" id="log-grinder" placeholder="選択または直接入力" autocomplete="off" />
+                <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+              </div>
+              <div class="combo-dropdown"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>実際のクリック数</label>
@@ -955,7 +1131,13 @@
       <div class="grid-2">
         <div class="form-group">
           <label>購入店名 / ロースター名</label>
-          <input type="text" id="bean-shop" placeholder="例：〇〇珈琲 / 自家焙煎（煎り上手）" />
+          <div class="combo-wrap" data-combo-cat="店名">
+            <div class="combo-input-row">
+              <input type="text" id="bean-shop" placeholder="選択または直接入力" autocomplete="off" />
+              <button type="button" class="combo-arrow" tabindex="-1">▼</button>
+            </div>
+            <div class="combo-dropdown"></div>
+          </div>
         </div>
         <div class="form-group">
           <label>入手経路・エリア</label>
@@ -1043,6 +1225,7 @@
 <script>
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxawZc-quu5GY1l_2mSAwAez0cTgU8IVl92Sw3UPx_-ywgMis6kgMw7tY24W6TKdlowXw/exec';
   const AUTH_STORAGE_KEY = 'coffee_recipe_site_auth_v1';
+  const HIDDEN_OPTIONS_KEY = 'coffee_recipe_site_hidden_opts_v1';
 
   let appState = {
     auth: null,
@@ -1056,6 +1239,7 @@
     beans: [],
     recipes: [],
     logs: [],
+    gear: [],
     selectedRecipeId: null
   };
 
@@ -1066,14 +1250,15 @@
   let lastBeepSec = -1;
   let pourEndLogs = [];
   let recordedLiftSec = '';
-  let sessionSteps = []; // 抽出中に投数を追加した場合も含めた現在のステップ一覧
-  let finalPourCompleted = false;
+  let sessionSteps = [];
   let wakeLock = null;
   let currentRecWizardStep = 0;
   let currentLogWizardStep = 0;
   let manualStepIndex = null;
 
   window.addEventListener('DOMContentLoaded', () => {
+    initCustomCombos();
+
     const savedAuth = localStorage.getItem(AUTH_STORAGE_KEY);
     if (savedAuth) {
       try {
@@ -1081,7 +1266,7 @@
       } catch (e) {}
     }
 
-    const cached = localStorage.getItem('coffee_recipe_site_cache_v2');
+    const cached = localStorage.getItem('coffee_recipe_site_cache_v3');
     if (cached && appState.auth) {
       try {
         const parsed = JSON.parse(cached);
@@ -1089,6 +1274,7 @@
         appState.beans = parsed.beans || [];
         appState.recipes = parsed.recipes || [];
         appState.logs = parsed.logs || [];
+        appState.gear = parsed.gear || [];
         hideLoginScreen();
         refreshAllUI();
       } catch (e) {}
@@ -1100,6 +1286,139 @@
     }
   });
 
+  // ================= カスタムプルダウン（全表示＋小さい×削除） =================
+  function getHiddenOptionsMap() {
+    try {
+      return JSON.parse(localStorage.getItem(HIDDEN_OPTIONS_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function hideComboOption(cat, value) {
+    const map = getHiddenOptionsMap();
+    if (!map[cat]) map[cat] = [];
+    if (!map[cat].includes(value)) map[cat].push(value);
+    localStorage.setItem(HIDDEN_OPTIONS_KEY, JSON.stringify(map));
+  }
+
+  function getComboCandidates(cat) {
+    const hidden = getHiddenOptionsMap()[cat] || [];
+    const results = [];
+    const seen = new Set();
+
+    const addItem = (name, sourceLabel, gearId = null) => {
+      const clean = String(name || '').trim();
+      if (!clean || seen.has(clean) || hidden.includes(clean)) return;
+      seen.add(clean);
+      results.push({ name: clean, sourceLabel, gearId });
+    };
+
+    // 1. 所持器具（Gear）を最優先で表示
+    appState.gear
+      .filter(g => g.category === cat)
+      .forEach(g => addItem(g.name, '所持器具', g.gear_id));
+
+    // 2. 過去のレシピ・抽出記録・豆履歴からも候補収集（不要なら×で消せる）
+    if (cat === 'ドリッパー') {
+      appState.recipes.forEach(r => addItem(r.dripper, '履歴'));
+      appState.logs.forEach(l => addItem(l.dripper, '履歴'));
+    } else if (cat === 'ペーパー') {
+      appState.recipes.forEach(r => addItem(r.filter_spec, '履歴'));
+      appState.logs.forEach(l => addItem(l.filter_spec, '履歴'));
+    } else if (cat === 'ミル') {
+      appState.recipes.forEach(r => addItem(r.grinder, '履歴'));
+      appState.logs.forEach(l => addItem(l.grinder, '履歴'));
+    } else if (cat === 'ケトル') {
+      appState.recipes.forEach(r => addItem(r.kettle, '履歴'));
+      appState.logs.forEach(l => addItem(l.kettle, '履歴'));
+    } else if (cat === '店名') {
+      appState.beans.forEach(b => addItem(b.shop_roaster, '履歴'));
+    }
+
+    return results;
+  }
+
+  function initCustomCombos() {
+    document.querySelectorAll('.combo-wrap').forEach(wrap => {
+      const input = wrap.querySelector('input');
+      const arrow = wrap.querySelector('.combo-arrow');
+      const dropdown = wrap.querySelector('.combo-dropdown');
+      const cat = wrap.dataset.comboCat;
+
+      const openAndRender = (filterByText = false) => {
+        closeAllCombos(dropdown);
+        const candidates = getComboCandidates(cat);
+        const q = filterByText ? input.value.trim().toLowerCase() : '';
+        const list = q ? candidates.filter(c => c.name.toLowerCase().includes(q)) : candidates;
+
+        if (list.length === 0) {
+          dropdown.innerHTML = '<div class="combo-empty">候補なし（そのまま直接入力できます）</div>';
+        } else {
+          dropdown.innerHTML = list.map(item => `
+            <div class="combo-option" data-val="${esc(item.name)}">
+              <span class="combo-opt-label">${esc(item.name)}<span class="combo-opt-sub">${item.sourceLabel === '所持器具' ? ' [所持]' : ''}</span></span>
+              <button type="button" class="combo-del-btn" title="候補から消す" data-del-val="${esc(item.name)}" data-gear-id="${esc(item.gearId || '')}">×</button>
+            </div>
+          `).join('');
+        }
+        dropdown.classList.add('open');
+
+        dropdown.querySelectorAll('.combo-option').forEach(optEl => {
+          optEl.addEventListener('click', (ev) => {
+            if (ev.target.classList.contains('combo-del-btn')) return;
+            input.value = optEl.dataset.val;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            dropdown.classList.remove('open');
+          });
+        });
+
+        dropdown.querySelectorAll('.combo-del-btn').forEach(delBtn => {
+          delBtn.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            const val = delBtn.dataset.delVal;
+            const gearId = delBtn.dataset.gearId;
+            if (gearId) {
+              if (!confirm(`所持器具「${val}」を削除しますか？`)) return;
+              await deleteGearById(gearId);
+            } else {
+              hideComboOption(cat, val);
+              showToast(`候補から「${val}」を非表示にしました`);
+            }
+            openAndRender(false);
+          });
+        });
+      };
+
+      // 最初は空欄のまま全項目を表示
+      input.addEventListener('focus', () => openAndRender(false));
+      arrow.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (dropdown.classList.contains('open')) {
+          dropdown.classList.remove('open');
+        } else {
+          input.focus();
+          openAndRender(false);
+        }
+      });
+      // 文字を打ち始めたら絞り込み
+      input.addEventListener('input', () => openAndRender(true));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.combo-wrap')) {
+        closeAllCombos();
+      }
+    });
+  }
+
+  function closeAllCombos(exceptEl = null) {
+    document.querySelectorAll('.combo-dropdown.open').forEach(d => {
+      if (d !== exceptEl) d.classList.remove('open');
+    });
+  }
+
+  // ================= 認証・画面切替 =================
   function switchAuthMode(mode) {
     const isReg = mode === 'register';
     document.getElementById('tab-mode-login').classList.toggle('active', !isReg);
@@ -1190,7 +1509,7 @@
     resetTimerState();
     appState.auth = null;
     localStorage.removeItem(AUTH_STORAGE_KEY);
-    localStorage.removeItem('coffee_recipe_site_cache_v2');
+    localStorage.removeItem('coffee_recipe_site_cache_v3');
     document.getElementById('login-pass').value = '';
     switchAuthMode('login');
     showLoginScreen();
@@ -1248,11 +1567,13 @@
         appState.beans = data.beans || [];
         appState.recipes = data.recipes || [];
         appState.logs = data.logs || [];
-        localStorage.setItem('coffee_recipe_site_cache_v2', JSON.stringify({
+        appState.gear = data.gear || [];
+        localStorage.setItem('coffee_recipe_site_cache_v3', JSON.stringify({
           profile: appState.profile,
           beans: appState.beans,
           recipes: appState.recipes,
-          logs: appState.logs
+          logs: appState.logs,
+          gear: appState.gear
         }));
         refreshAllUI();
         if (manual) showToast('✅ 同期完了');
@@ -1291,6 +1612,7 @@
     renderRecipes();
     renderLogs();
     renderBeans();
+    renderGearList();
     populateProfileForm();
     if (appState.selectedRecipeId) {
       renderBrewSessionHeader();
@@ -1319,6 +1641,92 @@
     const m = Math.floor(s / 60);
     const rem = s % 60;
     return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  // ================= 所持器具管理（GEAR） =================
+  function renderGearList() {
+    const filterCat = document.getElementById('gear-filter-cat').value;
+    const container = document.getElementById('gear-list-container');
+    const categories = ['ドリッパー', 'ペーパー', 'ミル', 'ケトル', 'その他'];
+    const targetCats = filterCat === 'ALL' ? categories : [filterCat];
+
+    let html = '';
+    targetCats.forEach(cat => {
+      const items = appState.gear.filter(g => g.category === cat);
+      html += `<div class="gear-cat-header">${cat}（${items.length}）</div>`;
+      if (items.length === 0) {
+        html += `<div class="card" style="font-size:0.84rem; color:var(--muted);">登録されている${cat}はありません</div>`;
+      } else {
+        html += items.map(g => `
+          <div class="item-card" style="padding:10px 12px; margin-bottom:8px;">
+            <div class="item-header" style="margin-bottom:0; align-items:center;">
+              <div>
+                <div style="font-weight:700; font-size:0.95rem;">${esc(g.name)}</div>
+                ${g.note ? `<div style="font-size:0.8rem; color:var(--muted);">${esc(g.note)}</div>` : ''}
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm btn-outline" onclick="openGearModal('${g.gear_id}')">編集</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteGearById('${g.gear_id}')">削除</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    });
+    container.innerHTML = html;
+  }
+
+  function openGearModal(gearId = null) {
+    if (gearId) {
+      const g = appState.gear.find(x => x.gear_id === gearId);
+      if (!g) return;
+      document.getElementById('gear-modal-title').textContent = '所持器具の編集';
+      document.getElementById('gear-id').value = g.gear_id;
+      document.getElementById('gear-created').value = g.created_at || '';
+      document.getElementById('gear-category').value = g.category || 'ドリッパー';
+      document.getElementById('gear-name').value = g.name || '';
+      document.getElementById('gear-note').value = g.note || '';
+    } else {
+      document.getElementById('gear-modal-title').textContent = '所持器具の登録';
+      document.getElementById('gear-form').reset();
+      document.getElementById('gear-id').value = '';
+      document.getElementById('gear-created').value = '';
+    }
+    document.getElementById('gear-modal').classList.add('open');
+  }
+
+  async function saveGear(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-save-gear');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    const data = {
+      gear_id: document.getElementById('gear-id').value,
+      created_at: document.getElementById('gear-created').value,
+      category: document.getElementById('gear-category').value,
+      name: document.getElementById('gear-name').value.trim(),
+      note: document.getElementById('gear-note').value.trim()
+    };
+
+    const res = await postToGas({ action: 'saveGear', data });
+    btn.disabled = false;
+    btn.textContent = '器具を保存';
+
+    if (res && res.status === 'ok') {
+      closeModal('gear-modal');
+      showToast('✅ 器具を保存しました');
+      await syncAllData(false);
+    }
+  }
+
+  async function deleteGearById(gearId) {
+    if (!confirm('この器具を削除しますか？')) return;
+    const res = await postToGas({ action: 'deleteGear', gear_id: gearId });
+    if (res && res.status === 'ok') {
+      showToast('削除しました');
+      await syncAllData(false);
+    }
   }
 
   // ================= 抽出セッション =================
@@ -1425,7 +1833,6 @@
     pourEndLogs = [];
     recordedLiftSec = '';
     sessionSteps = [];
-    finalPourCompleted = false;
     releaseWakeLock();
     const btn = document.getElementById('btn-start-pause');
     if (btn) {
@@ -1448,14 +1855,12 @@
     const nextIdx = Math.max(0, Math.min(sessionSteps.length - 1, baseIdx + delta));
     manualStepIndex = nextIdx;
     if (nextIdx < sessionSteps.length - 1) {
-      finalPourCompleted = false;
       document.getElementById('post-final-box').classList.remove('visible');
     }
     playBeep(660, 0.08);
     updateBrewDisplay(elapsedMs / 1000);
   }
 
-  // 「〇投目注ぎ終了」ボタン
   function completeCurrentPour() {
     if (!sessionSteps || sessionSteps.length === 0) return;
 
@@ -1476,27 +1881,22 @@
 
     if (currentIdx < sessionSteps.length - 1) {
       manualStepIndex = currentIdx + 1;
-      finalPourCompleted = false;
       document.getElementById('post-final-box').classList.remove('visible');
       updateBrewDisplay(elapsedMs / 1000);
       showToast(`💧 ${stepNum}投目終了 (${formatSec(totalSec)}) を記録 → 第${stepNum + 1}投目へ`);
     } else {
-      // 予定最終投が終了 → 投数追加 or ドリッパー上げ選択を表示
-      finalPourCompleted = true;
       document.getElementById('post-final-box').classList.add('visible');
       updateBrewDisplay(elapsedMs / 1000);
       showToast(`💧 最終（${stepNum}投目）終了 (${formatSec(totalSec)}) を記録しました`);
     }
   }
 
-  // 最終投終了後に「投数を追加」を選んだとき
   function addExtraPourStep() {
     const totalSec = Math.floor(elapsedMs / 1000);
-    const prev = sessionSteps[sessionSteps.length - 1] || { switch_state: 'OPEN', temp_c: 85, target_total_g: 240 };
+    const prev = sessionSteps[sessionSteps.length - 1] || { temp_c: 85, target_total_g: 240 };
     const nextNum = sessionSteps.length + 1;
     const extraStep = {
       start_sec: totalSec,
-      switch_state: prev.switch_state || 'OPEN',
       temp_c: prev.temp_c || '',
       pour_g: 30,
       target_total_g: (Number(prev.target_total_g) || 0) + 30,
@@ -1505,14 +1905,12 @@
     };
     sessionSteps.push(extraStep);
     manualStepIndex = sessionSteps.length - 1;
-    finalPourCompleted = false;
     document.getElementById('post-final-box').classList.remove('visible');
     playBeep(784, 0.1);
     updateBrewDisplay(elapsedMs / 1000);
     showToast(`➕ 第${nextNum}投目を追加しました`);
   }
 
-  // 「ドリッパー上げ（時間記録）」を押したとき
   function recordDripperLiftAndSave() {
     const totalSec = Math.floor(elapsedMs / 1000);
     recordedLiftSec = totalSec > 0 ? totalSec : '';
@@ -1617,10 +2015,8 @@
     const next = steps[currentIdx + 1];
 
     const curDeadlineSec = getStepDeadlineSec(steps, currentIdx, rec);
-    const curTempStr = cur.temp_c ? `${cur.temp_c}℃` : '';
-    const curSwStr = cur.switch_state === 'OPEN' ? 'SW: OPEN' : cur.switch_state === 'CLOSE' ? 'SW: CLOSE' : '';
     document.getElementById('cur-step-badge').textContent = `現在：第${currentIdx + 1}投目 / 全${steps.length}投`;
-    document.getElementById('cur-step-temp-sw').textContent = [curTempStr, curSwStr].filter(Boolean).join(' / ') || '-';
+    document.getElementById('cur-step-temp').textContent = cur.temp_c ? `🌡️ ${cur.temp_c}℃` : '-';
     document.getElementById('cur-step-big-text').innerHTML =
       `<em>${formatSec(curDeadlineSec)}</em> までに <em>${cur.target_total_g}g</em>`;
 
@@ -1637,10 +2033,9 @@
         playBeep(remain === 1 ? 1046 : 784, 0.1);
       }
     } else {
-      // 最終投のときは「ドリッパー上げのタイミング・時間」を表示
       const liftTimeStr = rec && rec.lift_sec ? `<em>${formatSec(rec.lift_sec)}</em>` : '<em>目安時間</em>';
       const liftNoteStr = rec && rec.lift_timing ? `（${esc(rec.lift_timing)}）` : '（落ち切る前にドリッパー上げ）';
-      document.getElementById('next-step-badge').textContent = '☕ ドリッパー上げのタイミング';
+      document.getElementById('next-step-badge').textContent = '☕ 最後：ドリッパー上げ';
       document.getElementById('next-step-big-text').innerHTML =
         `${liftTimeStr} にドリッパー上げ<br><span style="font-size:0.95rem; color:#ffd166;">${liftNoteStr}</span>`;
     }
@@ -1650,13 +2045,8 @@
       pourBtn.textContent = `💧 ${currentIdx + 1}投目注ぎ終了`;
     }
 
-    stepsListEl.innerHTML = steps.map((st, idx) => {
+    let html = steps.map((st, idx) => {
       const cls = idx < currentIdx ? 'done-step' : idx === currentIdx ? 'active-step' : '';
-      const swBadge = st.switch_state === 'OPEN'
-        ? '<span class="badge badge-open">SW: OPEN</span>'
-        : st.switch_state === 'CLOSE'
-        ? '<span class="badge badge-close">SW: CLOSE</span>'
-        : '';
       const recorded = pourEndLogs.find(p => p.stepNum === idx + 1);
       const recordedBadge = recorded
         ? `<span class="badge badge-tag">完了: ${formatSec(recorded.sec)}</span>`
@@ -1667,7 +2057,7 @@
         <div class="brew-step ${cls}">
           <div class="step-header">
             <span>第${idx + 1}投目（${formatSec(st.start_sec)}〜${formatSec(deadlineSec)}）</span>
-            <div style="display:flex; gap:4px;">${recordedBadge}${swBadge}</div>
+            <div>${recordedBadge}</div>
           </div>
           <div class="step-specs">
             ${st.temp_c ? `<span>🌡️ ${st.temp_c}℃</span>` : ''}
@@ -1678,6 +2068,19 @@
         </div>
       `;
     }).join('');
+
+    if (rec && (rec.lift_sec || rec.lift_timing)) {
+      html += `
+        <div class="brew-step" style="border-color:#f3d2b3; background:#fff9f5;">
+          <div class="step-header">
+            <span>☕ 最後：ドリッパー上げ</span>
+            ${rec.lift_sec ? `<span class="badge badge-warn">目安 ${formatSec(rec.lift_sec)}</span>` : ''}
+          </div>
+          ${rec.lift_timing ? `<div style="font-size:0.84rem;">${esc(rec.lift_timing)}</div>` : ''}
+        </div>
+      `;
+    }
+    stepsListEl.innerHTML = html;
   }
 
   // ================= ウィザードステップ制御 =================
@@ -1821,8 +2224,8 @@
       document.getElementById('rec-kettle').value = appState.profile.default_kettle || '';
       document.getElementById('rec-lift-sec').value = 180;
       document.getElementById('rec-lift-timing').value = '水面が粉に落ち切る直前';
-      addStepEditorRow({ start_sec: 0, switch_state: 'OPEN', temp_c: 90, pour_g: 40, target_total_g: 40, pour_style: '中心から円', action_memo: '蒸らし' });
-      addStepEditorRow({ start_sec: 40, switch_state: 'OPEN', temp_c: 90, pour_g: 100, target_total_g: 140, pour_style: 'のの字', action_memo: '2投目' });
+      addStepEditorRow({ start_sec: 0, temp_c: 90, pour_g: 40, target_total_g: 40, pour_style: '中心から円', action_memo: '蒸らし' });
+      addStepEditorRow({ start_sec: 40, temp_c: 90, pour_g: 100, target_total_g: 140, pour_style: 'のの字', action_memo: '2投目' });
     }
 
     updateBeanRefInfo();
@@ -1864,6 +2267,7 @@
       : '';
   }
 
+  // スイッチ欄を削除したシンプルなステップ入力行
   function addStepEditorRow(st = {}) {
     const list = document.getElementById('step-editor-list');
     const idx = list.children.length + 1;
@@ -1876,24 +2280,16 @@
       </div>
       <div class="grid-3">
         <div class="form-group"><label>開始秒数</label><input type="number" class="st-sec" value="${st.start_sec ?? 0}" /></div>
-        <div class="form-group">
-          <label>スイッチ</label>
-          <select class="st-sw">
-            <option value="NONE" ${st.switch_state === 'NONE' ? 'selected' : ''}>なし</option>
-            <option value="OPEN" ${st.switch_state === 'OPEN' ? 'selected' : ''}>OPEN</option>
-            <option value="CLOSE" ${st.switch_state === 'CLOSE' ? 'selected' : ''}>CLOSE</option>
-          </select>
-        </div>
         <div class="form-group"><label>湯温 (℃)</label><input type="number" class="st-temp" value="${st.temp_c ?? 90}" /></div>
-      </div>
-      <div class="grid-3">
         <div class="form-group"><label>今回注湯 (g)</label><input type="number" class="st-pour" value="${st.pour_g ?? 50}" oninput="recalcTotals()" /></div>
+      </div>
+      <div class="grid-2">
         <div class="form-group"><label>累計目標 (g)</label><input type="number" class="st-total" value="${st.target_total_g ?? 50}" /></div>
-        <div class="form-group"><label>注ぎ方</label><input type="text" class="st-style" value="${esc(st.pour_style || '')}" /></div>
+        <div class="form-group"><label>注ぎ方</label><input type="text" class="st-style" value="${esc(st.pour_style || '')}" placeholder="例：中心から円 / のの字" /></div>
       </div>
       <div class="form-group" style="margin-bottom:0;">
-        <label>アクションメモ</label>
-        <input type="text" class="st-memo" value="${esc(st.action_memo || '')}" />
+        <label>アクションメモ（スイッチ操作・流速など必要ならここへ）</label>
+        <input type="text" class="st-memo" value="${esc(st.action_memo || '')}" placeholder="例：スイッチ閉じて浸漬、太めに注ぐ" />
       </div>
     `;
     list.appendChild(div);
@@ -1925,7 +2321,6 @@
     document.querySelectorAll('#step-editor-list .step-edit-card').forEach(card => {
       steps.push({
         start_sec: card.querySelector('.st-sec').value,
-        switch_state: card.querySelector('.st-sw').value,
         temp_c: card.querySelector('.st-temp').value,
         pour_g: card.querySelector('.st-pour').value,
         target_total_g: card.querySelector('.st-total').value,
@@ -2077,18 +2472,10 @@
         <div class="step-edit-top"><span>第${idx + 1}投目</span></div>
         <div class="grid-3">
           <div class="form-group"><label>開始秒数</label><input type="number" class="lst-sec" value="${st.start_sec ?? 0}" /></div>
-          <div class="form-group">
-            <label>スイッチ</label>
-            <select class="lst-sw">
-              <option value="NONE" ${st.switch_state === 'NONE' ? 'selected' : ''}>なし</option>
-              <option value="OPEN" ${st.switch_state === 'OPEN' ? 'selected' : ''}>OPEN</option>
-              <option value="CLOSE" ${st.switch_state === 'CLOSE' ? 'selected' : ''}>CLOSE</option>
-            </select>
-          </div>
           <div class="form-group"><label>湯温 (℃)</label><input type="number" class="lst-temp" value="${st.temp_c ?? 90}" /></div>
-        </div>
-        <div class="grid-3">
           <div class="form-group"><label>注湯量 (g)</label><input type="number" class="lst-pour" value="${st.pour_g ?? 50}" /></div>
+        </div>
+        <div class="grid-2">
           <div class="form-group"><label>累計目標 (g)</label><input type="number" class="lst-total" value="${st.target_total_g ?? 50}" /></div>
           <div class="form-group"><label>注ぎ方</label><input type="text" class="lst-style" value="${esc(st.pour_style || '')}" /></div>
         </div>
@@ -2153,7 +2540,6 @@
     document.querySelectorAll('#log-steps-editor .log-step-card').forEach(card => {
       steps.push({
         start_sec: card.querySelector('.lst-sec').value,
-        switch_state: card.querySelector('.lst-sw').value,
         temp_c: card.querySelector('.lst-temp').value,
         pour_g: card.querySelector('.lst-pour').value,
         target_total_g: card.querySelector('.lst-total').value,
@@ -2370,7 +2756,7 @@
     }
   }
 
-  // ================= 4. マイページ =================
+  // ================= 5. マイページ =================
   function populateProfileForm() {
     const p = appState.profile || {};
     document.getElementById('mp-username').value = p.display_name || (appState.auth ? appState.auth.display_name : '');
