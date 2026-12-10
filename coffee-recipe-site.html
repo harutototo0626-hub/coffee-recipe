@@ -198,7 +198,7 @@
       margin-bottom: 2px;
     }
     .big-target-main {
-      font-size: 1.75rem;
+      font-size: 1.7rem;
       font-weight: 800;
       color: #ffffff;
       line-height: 1.25;
@@ -207,7 +207,7 @@
     .big-target-main em {
       font-style: normal;
       color: #ffd166;
-      font-size: 2.05rem;
+      font-size: 2rem;
     }
     .next-target-card {
       background: rgba(255, 255, 255, 0.08);
@@ -223,7 +223,7 @@
       margin-bottom: 2px;
     }
     .next-target-main {
-      font-size: 1.28rem;
+      font-size: 1.24rem;
       font-weight: 800;
       color: #f3ece4;
       font-variant-numeric: tabular-nums;
@@ -231,7 +231,7 @@
     .next-target-main em {
       font-style: normal;
       color: #93c5fd;
-      font-size: 1.45rem;
+      font-size: 1.42rem;
     }
 
     .timer-controls {
@@ -240,6 +240,22 @@
       gap: 8px;
     }
     .timer-controls .btn { padding: 14px 8px; font-size: 0.96rem; }
+
+    .post-final-box {
+      display: none;
+      margin-top: 10px;
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .post-final-box.visible { display: block; }
+    .post-final-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
 
     .step-nav-row {
       display: grid;
@@ -303,7 +319,6 @@
       margin-bottom: 12px;
     }
 
-    /* 複数ページ（ステップタブ） */
     .wizard-tabs-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -507,15 +522,30 @@
         <button id="btn-pour-done" class="btn btn-success" onclick="completeCurrentPour()">💧 1投目注ぎ終了</button>
       </div>
 
+      <!-- 予定最終投が終わったあとの選択肢（投数追加 / ドリッパー上げ記録） -->
+      <div id="post-final-box" class="post-final-box">
+        <div style="font-size:0.8rem; color:#ffd166; font-weight:700;">
+          予定の最終投が終了しました — 次の操作を選択
+        </div>
+        <div class="post-final-grid">
+          <button type="button" class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.3);" onclick="addExtraPourStep()">
+            ➕ 投数を追加
+          </button>
+          <button type="button" class="btn btn-sm btn-accent" onclick="recordDripperLiftAndSave()">
+            ☕ ドリッパー上げ（時間記録）
+          </button>
+        </div>
+      </div>
+
       <div class="step-nav-row">
         <button type="button" class="btn btn-sm btn-outline" onclick="shiftBrewStep(-1)">← 前の投へ</button>
         <button type="button" class="btn btn-sm btn-outline" onclick="shiftBrewStep(1)">次の投へ →</button>
-        <button type="button" class="btn btn-sm btn-outline" onclick="finishBrewEarly()">✅ 抽出完了・記録へ</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="recordDripperLiftAndSave()">☕ ドリッパー上げ</button>
       </div>
     </div>
 
     <div id="pour-log-container" class="card" style="display:none;">
-      <div class="card-title"><span>⏱️ 投ごとの注ぎ終了時間</span></div>
+      <div class="card-title"><span>⏱️ 記録された時間</span></div>
       <div id="pour-log-list" class="pour-log-list"></div>
       <button class="btn btn-accent btn-block" onclick="saveBrewAsLogFromTimer()">📝 抽出記録として保存する</button>
     </div>
@@ -717,6 +747,21 @@
         </div>
         <div id="ratio-preview" style="font-size:0.84rem; color:var(--accent); font-weight:700; margin-bottom:10px;">抽出比率: 1 : 16.0</div>
 
+        <!-- ドリッパーを上げる目安時間・タイミング -->
+        <div class="step-edit-card" style="background:#fff9f5; border-color:#f3d2b3;">
+          <div class="step-edit-top"><span>☕ ドリッパーを上げるタイミング（抽出完了目安）</span></div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:6px;">
+              <label>ドリッパー上げ目安時間（秒）</label>
+              <input type="number" id="rec-lift-sec" placeholder="例：180" />
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <label>上げるタイミングの目安メモ</label>
+              <input type="text" id="rec-lift-timing" placeholder="例：水面が粉に落ち切る直前" />
+            </div>
+          </div>
+        </div>
+
         <div style="margin: 8px 0; display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:0.9rem;">💧 投数ステップ</strong>
           <button type="button" class="btn btn-sm btn-accent" onclick="addStepEditorRow()">＋ 投を追加</button>
@@ -740,7 +785,7 @@
   </div>
 </div>
 
-<!-- 抽出記録モーダル（3ページ分割：1.時間・実測 / 2.抽出条件 / 3.味・メモ） -->
+<!-- 抽出記録モーダル（3ページ分割：1.味・メモ / 2.時間・実測 / 3.抽出条件） -->
 <div id="log-modal" class="modal-overlay">
   <div class="modal-content">
     <div class="card-title">
@@ -749,9 +794,9 @@
     </div>
 
     <div class="wizard-tabs-3">
-      <button type="button" class="wizard-tab log-wiz-tab active" onclick="setLogWizardStep(0)">1. 時間・実測</button>
-      <button type="button" class="wizard-tab log-wiz-tab" onclick="setLogWizardStep(1)">2. 抽出条件</button>
-      <button type="button" class="wizard-tab log-wiz-tab" onclick="setLogWizardStep(2)">3. 味・メモ</button>
+      <button type="button" class="wizard-tab log-wiz-tab active" onclick="setLogWizardStep(0)">1. 味・メモ</button>
+      <button type="button" class="wizard-tab log-wiz-tab" onclick="setLogWizardStep(1)">2. 時間・実測</button>
+      <button type="button" class="wizard-tab log-wiz-tab" onclick="setLogWizardStep(2)">3. 抽出条件</button>
     </div>
 
     <form id="log-form" onsubmit="saveLog(event)">
@@ -762,33 +807,70 @@
       <input type="hidden" id="log-ref" />
       <input type="hidden" id="log-brewed-at" />
 
-      <!-- ページ1：タイトル・各投の終了時間・実測時間/抽出量 -->
+      <!-- ページ1：味評価・自分で感じた風味・メモ（最初に表示） -->
       <div class="wizard-panel log-wiz-panel active">
         <div class="form-group">
           <label>記録タイトル *</label>
           <input type="text" id="log-title" required placeholder="例：ブラジル サントス 抽出記録" />
         </div>
 
+        <div style="margin-bottom:8px;"><strong style="font-size:0.9rem;">👅 味バランス評価（1〜5）</strong></div>
+        <div class="grid-3">
+          <div class="form-group"><label>甘み</label><input type="number" min="1" max="5" id="log-rate-sweet" value="3" /></div>
+          <div class="form-group"><label>酸味</label><input type="number" min="1" max="5" id="log-rate-acid" value="3" /></div>
+          <div class="form-group"><label>苦味</label><input type="number" min="1" max="5" id="log-rate-bitter" value="3" /></div>
+          <div class="form-group"><label>ボディ・質感</label><input type="number" min="1" max="5" id="log-rate-body" value="3" /></div>
+          <div class="form-group"><label>クリーンさ</label><input type="number" min="1" max="5" id="log-rate-clean" value="3" /></div>
+        </div>
+
+        <div class="form-group">
+          <label>自分で感じたフレーバー・味わい</label>
+          <input type="text" id="log-tasted-flavor" placeholder="例：ダークチョコ、桃の甘さ、冷めたときのキャラメル感" />
+        </div>
+
+        <div class="form-group">
+          <label>メモ（感想・次回改善点など）</label>
+          <textarea id="log-memo" rows="3" placeholder="例：予定より早く落ちたので次はクリックを少し細かくする。"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-block" id="btn-save-log-p1">抽出記録を保存</button>
+      </div>
+
+      <!-- ページ2：各投の終了時間・ドリッパー上げ時間・実測抽出量 -->
+      <div class="wizard-panel log-wiz-panel">
         <div class="helper-box">
-          タイマーの「〇投目注ぎ終了」で記録した秒数が最初から入っています。手入力での修正や追加も可能です。
+          タイマーで記録した秒数が最初から入っています。手入力での修正や追加も可能です。
         </div>
 
         <div style="margin-bottom:8px;"><strong style="font-size:0.9rem;">⏱️ 各投の注ぎ終了時間（秒）</strong></div>
         <div id="log-pour-times-editor"></div>
 
-        <div class="grid-2" style="margin-top:10px;">
+        <div class="grid-2" style="margin-top:8px;">
           <div class="form-group">
-            <label>トータル・落ち切り時間（秒）</label>
-            <input type="number" id="log-actual-sec" placeholder="例：182" />
+            <label>ドリッパーを上げた時間（秒）</label>
+            <input type="number" id="log-lift-sec" placeholder="例：182" />
           </div>
           <div class="form-group">
             <label>実測抽出量 (g)</label>
             <input type="number" step="0.1" id="log-actual-yield" placeholder="例：215" />
           </div>
         </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>ドリッパーを上げたタイミングメモ</label>
+            <input type="text" id="log-lift-timing" placeholder="例：落ち切る2秒前に上げた" />
+          </div>
+          <div class="form-group">
+            <label>トータル抽出時間（秒）</label>
+            <input type="number" id="log-actual-sec" placeholder="例：182" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-block" id="btn-save-log-p2">抽出記録を保存</button>
       </div>
 
-      <!-- ページ2：実際に変えた/使った抽出条件（粉・湯量・器具・粒度・工夫・各投内容） -->
+      <!-- ページ3：実際に変えた/使った抽出条件 -->
       <div class="wizard-panel log-wiz-panel">
         <div class="helper-box">
           レシピから変えた箇所があれば、そのまま書き換えて記録できます。
@@ -842,30 +924,8 @@
 
         <div style="margin: 8px 0 6px;"><strong style="font-size:0.9rem;">💧 実際の投数ステップ内容（変更可）</strong></div>
         <div id="log-steps-editor"></div>
-      </div>
 
-      <!-- ページ3：味評価・自分で感じた風味・メモ・保存ボタン -->
-      <div class="wizard-panel log-wiz-panel">
-        <div style="margin-bottom:8px;"><strong style="font-size:0.9rem;">👅 味バランス評価（1〜5）</strong></div>
-        <div class="grid-3">
-          <div class="form-group"><label>甘み</label><input type="number" min="1" max="5" id="log-rate-sweet" value="3" /></div>
-          <div class="form-group"><label>酸味</label><input type="number" min="1" max="5" id="log-rate-acid" value="3" /></div>
-          <div class="form-group"><label>苦味</label><input type="number" min="1" max="5" id="log-rate-bitter" value="3" /></div>
-          <div class="form-group"><label>ボディ・質感</label><input type="number" min="1" max="5" id="log-rate-body" value="3" /></div>
-          <div class="form-group"><label>クリーンさ</label><input type="number" min="1" max="5" id="log-rate-clean" value="3" /></div>
-        </div>
-
-        <div class="form-group">
-          <label>自分で感じたフレーバー・味わい</label>
-          <input type="text" id="log-tasted-flavor" placeholder="例：ダークチョコ、桃の甘さ、冷めたときのキャラメル感" />
-        </div>
-
-        <div class="form-group">
-          <label>メモ（感想・次回改善点など）</label>
-          <textarea id="log-memo" rows="4" placeholder="例：予定より早く落ちたので次はクリックを少し細かくする。"></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-accent btn-block" id="btn-save-log">抽出記録を保存</button>
+        <button type="submit" class="btn btn-accent btn-block" id="btn-save-log-p3">抽出記録を保存</button>
       </div>
 
       <div class="wizard-footer">
@@ -1005,6 +1065,9 @@
   let elapsedMs = 0;
   let lastBeepSec = -1;
   let pourEndLogs = [];
+  let recordedLiftSec = '';
+  let sessionSteps = []; // 抽出中に投数を追加した場合も含めた現在のステップ一覧
+  let finalPourCompleted = false;
   let wakeLock = null;
   let currentRecWizardStep = 0;
   let currentLogWizardStep = 0;
@@ -1264,6 +1327,7 @@
     if (!rec) return;
     resetTimerState();
     appState.selectedRecipeId = recipeId;
+    sessionSteps = JSON.parse(JSON.stringify(rec.steps || []));
     renderBrewSessionHeader();
     updateBrewDisplay(0);
     switchTab('brew');
@@ -1292,6 +1356,7 @@
       ${rec.dripper ? `<span class="badge badge-tag">器具: ${esc(rec.dripper)}</span>` : ''}
       ${rec.grind_clicks ? `<span class="badge badge-tag">粒度: ${esc(rec.grinder || '')} ${esc(rec.grind_clicks)}</span>` : ''}
       <span class="badge badge-tag">粉 ${rec.coffee_g}g / 湯 ${rec.total_water_g}g</span>
+      ${rec.lift_sec || rec.lift_timing ? `<span class="badge badge-warn">☕ 上げ目安: ${rec.lift_sec ? formatSec(rec.lift_sec) : ''} ${esc(rec.lift_timing || '')}</span>` : ''}
     `;
   }
 
@@ -1358,6 +1423,9 @@
     lastBeepSec = -1;
     manualStepIndex = null;
     pourEndLogs = [];
+    recordedLiftSec = '';
+    sessionSteps = [];
+    finalPourCompleted = false;
     releaseWakeLock();
     const btn = document.getElementById('btn-start-pause');
     if (btn) {
@@ -1365,6 +1433,8 @@
       btn.classList.remove('btn-danger');
       btn.classList.add('btn-accent');
     }
+    const postBox = document.getElementById('post-final-box');
+    if (postBox) postBox.classList.remove('visible');
     const logContainer = document.getElementById('pour-log-container');
     if (logContainer) logContainer.style.display = 'none';
     const logList = document.getElementById('pour-log-list');
@@ -1372,22 +1442,25 @@
   }
 
   function shiftBrewStep(delta) {
-    const rec = appState.recipes.find(r => r.recipe_id === appState.selectedRecipeId);
-    if (!rec || !rec.steps || rec.steps.length === 0) return;
+    if (!sessionSteps || sessionSteps.length === 0) return;
     const totalSec = Math.floor(elapsedMs / 1000);
-    let baseIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(rec.steps, totalSec);
-    const nextIdx = Math.max(0, Math.min(rec.steps.length - 1, baseIdx + delta));
+    let baseIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec);
+    const nextIdx = Math.max(0, Math.min(sessionSteps.length - 1, baseIdx + delta));
     manualStepIndex = nextIdx;
+    if (nextIdx < sessionSteps.length - 1) {
+      finalPourCompleted = false;
+      document.getElementById('post-final-box').classList.remove('visible');
+    }
     playBeep(660, 0.08);
     updateBrewDisplay(elapsedMs / 1000);
   }
 
+  // 「〇投目注ぎ終了」ボタン
   function completeCurrentPour() {
-    const rec = appState.recipes.find(r => r.recipe_id === appState.selectedRecipeId);
-    if (!rec || !rec.steps || rec.steps.length === 0) return;
+    if (!sessionSteps || sessionSteps.length === 0) return;
 
     const totalSec = Math.floor(elapsedMs / 1000);
-    const currentIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(rec.steps, totalSec);
+    const currentIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec);
     const stepNum = currentIdx + 1;
 
     const existingIdx = pourEndLogs.findIndex(item => item.stepNum === stepNum);
@@ -1401,30 +1474,50 @@
     renderPourEndLogs();
     playBeep(660, 0.12);
 
-    if (currentIdx < rec.steps.length - 1) {
+    if (currentIdx < sessionSteps.length - 1) {
       manualStepIndex = currentIdx + 1;
+      finalPourCompleted = false;
+      document.getElementById('post-final-box').classList.remove('visible');
       updateBrewDisplay(elapsedMs / 1000);
       showToast(`💧 ${stepNum}投目終了 (${formatSec(totalSec)}) を記録 → 第${stepNum + 1}投目へ`);
     } else {
+      // 予定最終投が終了 → 投数追加 or ドリッパー上げ選択を表示
+      finalPourCompleted = true;
+      document.getElementById('post-final-box').classList.add('visible');
       updateBrewDisplay(elapsedMs / 1000);
       showToast(`💧 最終（${stepNum}投目）終了 (${formatSec(totalSec)}) を記録しました`);
     }
   }
 
-  function renderPourEndLogs() {
-    const container = document.getElementById('pour-log-container');
-    const list = document.getElementById('pour-log-list');
-    if (pourEndLogs.length === 0) {
-      container.style.display = 'none';
-      return;
-    }
-    container.style.display = 'block';
-    list.innerHTML = pourEndLogs.map(item =>
-      `<span class="pour-log-chip">${item.stepNum}投目終了: ${formatSec(item.sec)} (${item.sec}秒)</span>`
-    ).join('');
+  // 最終投終了後に「投数を追加」を選んだとき
+  function addExtraPourStep() {
+    const totalSec = Math.floor(elapsedMs / 1000);
+    const prev = sessionSteps[sessionSteps.length - 1] || { switch_state: 'OPEN', temp_c: 85, target_total_g: 240 };
+    const nextNum = sessionSteps.length + 1;
+    const extraStep = {
+      start_sec: totalSec,
+      switch_state: prev.switch_state || 'OPEN',
+      temp_c: prev.temp_c || '',
+      pour_g: 30,
+      target_total_g: (Number(prev.target_total_g) || 0) + 30,
+      pour_style: '調整注ぎ',
+      action_memo: '追加投'
+    };
+    sessionSteps.push(extraStep);
+    manualStepIndex = sessionSteps.length - 1;
+    finalPourCompleted = false;
+    document.getElementById('post-final-box').classList.remove('visible');
+    playBeep(784, 0.1);
+    updateBrewDisplay(elapsedMs / 1000);
+    showToast(`➕ 第${nextNum}投目を追加しました`);
   }
 
-  function finishBrewEarly() {
+  // 「ドリッパー上げ（時間記録）」を押したとき
+  function recordDripperLiftAndSave() {
+    const totalSec = Math.floor(elapsedMs / 1000);
+    recordedLiftSec = totalSec > 0 ? totalSec : '';
+    renderPourEndLogs();
+
     if (isRunning) {
       isRunning = false;
       clearInterval(timerInterval);
@@ -1434,13 +1527,31 @@
       btn.classList.remove('btn-danger');
       btn.classList.add('btn-accent');
     }
+    playBeep(1046, 0.15);
     saveBrewAsLogFromTimer();
+  }
+
+  function renderPourEndLogs() {
+    const container = document.getElementById('pour-log-container');
+    const list = document.getElementById('pour-log-list');
+    if (pourEndLogs.length === 0 && recordedLiftSec === '') {
+      container.style.display = 'none';
+      return;
+    }
+    container.style.display = 'block';
+    const chips = pourEndLogs.map(item =>
+      `<span class="pour-log-chip">${item.stepNum}投目終了: ${formatSec(item.sec)} (${item.sec}秒)</span>`
+    );
+    if (recordedLiftSec !== '') {
+      chips.push(`<span class="pour-log-chip" style="background:#fef3c7; color:#92400e;">☕ ドリッパー上げ: ${formatSec(recordedLiftSec)} (${recordedLiftSec}秒)</span>`);
+    }
+    list.innerHTML = chips.join('');
   }
 
   function saveBrewAsLogFromTimer() {
     const rec = appState.recipes.find(r => r.recipe_id === appState.selectedRecipeId);
     const elapsedSec = Math.floor(elapsedMs / 1000);
-    const lastRecordedSec = pourEndLogs.length > 0 ? pourEndLogs[pourEndLogs.length - 1].sec : (elapsedSec || '');
+    const liftVal = recordedLiftSec !== '' ? recordedLiftSec : (elapsedSec > 0 ? elapsedSec : '');
 
     openLogModal({
       title: rec ? `${rec.title}（抽出記録）` : '抽出記録',
@@ -1457,10 +1568,14 @@
       conversion_guide: rec ? rec.conversion_guide : '',
       tip_memo: rec ? rec.tip_memo : '',
       coffee_g: rec ? rec.coffee_g : '',
-      total_water_g: rec ? rec.total_water_g : '',
-      actual_time_sec: elapsedSec > 0 ? elapsedSec : lastRecordedSec,
+      total_water_g: sessionSteps.length > 0
+        ? sessionSteps[sessionSteps.length - 1].target_total_g
+        : (rec ? rec.total_water_g : ''),
+      lift_sec: liftVal,
+      lift_timing: rec ? (rec.lift_timing || '') : '',
+      actual_time_sec: liftVal,
       pour_end_times: [...pourEndLogs],
-      steps: rec ? (rec.steps || []) : []
+      steps: sessionSteps.length > 0 ? [...sessionSteps] : (rec ? (rec.steps || []) : [])
     });
   }
 
@@ -1472,9 +1587,12 @@
     return idx;
   }
 
-  function getStepDeadlineSec(steps, idx) {
+  function getStepDeadlineSec(steps, idx, rec) {
     if (steps[idx + 1]) {
       return Number(steps[idx + 1].start_sec);
+    }
+    if (rec && rec.lift_sec) {
+      return Number(rec.lift_sec);
     }
     const startSec = Number(steps[idx].start_sec) || 0;
     return startSec + 45;
@@ -1488,17 +1606,17 @@
 
     const rec = appState.recipes.find(r => r.recipe_id === appState.selectedRecipeId);
     const stepsListEl = document.getElementById('brew-steps-list');
-    if (!rec || !rec.steps || rec.steps.length === 0) {
+    if (!sessionSteps || sessionSteps.length === 0) {
       stepsListEl.innerHTML = '<p style="color:var(--muted); font-size:0.86rem;">ステップが未登録です。</p>';
       return;
     }
 
-    const steps = rec.steps;
+    const steps = sessionSteps;
     const currentIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(steps, totalSec);
     const cur = steps[currentIdx];
     const next = steps[currentIdx + 1];
 
-    const curDeadlineSec = getStepDeadlineSec(steps, currentIdx);
+    const curDeadlineSec = getStepDeadlineSec(steps, currentIdx, rec);
     const curTempStr = cur.temp_c ? `${cur.temp_c}℃` : '';
     const curSwStr = cur.switch_state === 'OPEN' ? 'SW: OPEN' : cur.switch_state === 'CLOSE' ? 'SW: CLOSE' : '';
     document.getElementById('cur-step-badge').textContent = `現在：第${currentIdx + 1}投目 / 全${steps.length}投`;
@@ -1507,7 +1625,7 @@
       `<em>${formatSec(curDeadlineSec)}</em> までに <em>${cur.target_total_g}g</em>`;
 
     if (next) {
-      const nextDeadlineSec = getStepDeadlineSec(steps, currentIdx + 1);
+      const nextDeadlineSec = getStepDeadlineSec(steps, currentIdx + 1, rec);
       const nextTemp = next.temp_c ? `（${next.temp_c}℃）` : '';
       document.getElementById('next-step-badge').textContent = `次：第${currentIdx + 2}投目 ${nextTemp}（${formatSec(next.start_sec)}開始）`;
       document.getElementById('next-step-big-text').innerHTML =
@@ -1519,8 +1637,12 @@
         playBeep(remain === 1 ? 1046 : 784, 0.1);
       }
     } else {
-      document.getElementById('next-step-badge').textContent = '次の投';
-      document.getElementById('next-step-big-text').innerHTML = '最終投です（終了したら下のボタンを押してください）';
+      // 最終投のときは「ドリッパー上げのタイミング・時間」を表示
+      const liftTimeStr = rec && rec.lift_sec ? `<em>${formatSec(rec.lift_sec)}</em>` : '<em>目安時間</em>';
+      const liftNoteStr = rec && rec.lift_timing ? `（${esc(rec.lift_timing)}）` : '（落ち切る前にドリッパー上げ）';
+      document.getElementById('next-step-badge').textContent = '☕ ドリッパー上げのタイミング';
+      document.getElementById('next-step-big-text').innerHTML =
+        `${liftTimeStr} にドリッパー上げ<br><span style="font-size:0.95rem; color:#ffd166;">${liftNoteStr}</span>`;
     }
 
     const pourBtn = document.getElementById('btn-pour-done');
@@ -1539,7 +1661,7 @@
       const recordedBadge = recorded
         ? `<span class="badge badge-tag">完了: ${formatSec(recorded.sec)}</span>`
         : '';
-      const deadlineSec = getStepDeadlineSec(steps, idx);
+      const deadlineSec = getStepDeadlineSec(steps, idx, rec);
 
       return `
         <div class="brew-step ${cls}">
@@ -1588,7 +1710,7 @@
       const bean = appState.beans.find(b => b.bean_id === r.bean_id);
       const text = [
         r.title, r.reference_source, r.dripper, r.grinder, r.grind_clicks,
-        r.tip_memo, r.memo, bean ? bean.bean_name : ''
+        r.tip_memo, r.lift_timing, r.memo, bean ? bean.bean_name : ''
       ].join(' ').toLowerCase();
       return text.includes(q);
     });
@@ -1616,6 +1738,7 @@
             ${r.dripper ? `<span class="badge badge-tag">${esc(r.dripper)}</span>` : ''}
             ${r.grind_clicks ? `<span class="badge badge-tag">${esc(r.grinder || '')} ${esc(r.grind_clicks)}</span>` : ''}
             <span class="badge badge-tag">${r.coffee_g}g / ${r.total_water_g}g${ratio ? ` (${ratio})` : ''}</span>
+            ${r.lift_sec || r.lift_timing ? `<span class="badge badge-warn">☕ 上げ: ${r.lift_sec ? formatSec(r.lift_sec) : ''} ${esc(r.lift_timing || '')}</span>` : ''}
           </div>
           ${r.tip_memo ? `<div style="font-size:0.83rem; margin-top:4px;">工夫: ${esc(r.tip_memo)}</div>` : ''}
           ${r.memo ? `<p style="font-size:0.83rem; color:var(--muted); margin-top:3px;">${esc(r.memo)}</p>` : ''}
@@ -1658,6 +1781,8 @@
       document.getElementById('rec-tip').value = l.tip_memo || '';
       document.getElementById('rec-coffee-g').value = l.coffee_g || 15;
       document.getElementById('rec-water-g').value = l.total_water_g || 240;
+      document.getElementById('rec-lift-sec').value = l.lift_sec || '';
+      document.getElementById('rec-lift-timing').value = l.lift_timing || '';
       document.getElementById('rec-memo').value = l.memo || '';
       (l.steps || []).forEach(st => addStepEditorRow(st));
     } else if (sourceId) {
@@ -1681,6 +1806,8 @@
       document.getElementById('rec-tip').value = r.tip_memo || '';
       document.getElementById('rec-coffee-g').value = r.coffee_g || 15;
       document.getElementById('rec-water-g').value = r.total_water_g || 240;
+      document.getElementById('rec-lift-sec').value = r.lift_sec || '';
+      document.getElementById('rec-lift-timing').value = r.lift_timing || '';
       document.getElementById('rec-memo').value = r.memo || '';
       (r.steps || []).forEach(st => addStepEditorRow(st));
     } else {
@@ -1692,6 +1819,8 @@
       document.getElementById('rec-dripper').value = appState.profile.default_dripper || '';
       document.getElementById('rec-filter').value = appState.profile.default_filter || '';
       document.getElementById('rec-kettle').value = appState.profile.default_kettle || '';
+      document.getElementById('rec-lift-sec').value = 180;
+      document.getElementById('rec-lift-timing').value = '水面が粉に落ち切る直前';
       addStepEditorRow({ start_sec: 0, switch_state: 'OPEN', temp_c: 90, pour_g: 40, target_total_g: 40, pour_style: '中心から円', action_memo: '蒸らし' });
       addStepEditorRow({ start_sec: 40, switch_state: 'OPEN', temp_c: 90, pour_g: 100, target_total_g: 140, pour_style: 'のの字', action_memo: '2投目' });
     }
@@ -1822,6 +1951,8 @@
       tip_memo: document.getElementById('rec-tip').value,
       coffee_g: document.getElementById('rec-coffee-g').value,
       total_water_g: document.getElementById('rec-water-g').value,
+      lift_sec: document.getElementById('rec-lift-sec').value,
+      lift_timing: document.getElementById('rec-lift-timing').value,
       memo: document.getElementById('rec-memo').value,
       steps
     };
@@ -1855,7 +1986,7 @@
       const bean = appState.beans.find(b => b.bean_id === l.bean_id);
       const text = [
         l.title, l.dripper, l.grinder, l.grind_clicks, l.tasted_flavor,
-        l.memo, bean ? bean.bean_name : ''
+        l.lift_timing, l.memo, bean ? bean.bean_name : ''
       ].join(' ').toLowerCase();
       return text.includes(q);
     });
@@ -1875,6 +2006,7 @@
           </div>
           <div class="meta-pills">
             ${bean ? `<span class="badge badge-tag">🫘 ${esc(bean.bean_name)}</span>${formatDateBadge(bean)}` : ''}
+            ${l.lift_sec ? `<span class="badge badge-warn">☕ 上げ ${formatSec(l.lift_sec)}</span>` : ''}
             ${l.actual_time_sec ? `<span class="badge badge-tag">⏱️ ${formatSec(l.actual_time_sec)}</span>` : ''}
             ${l.actual_yield_g ? `<span class="badge badge-tag">抽出 ${l.actual_yield_g}g</span>` : ''}
             ${l.coffee_g ? `<span class="badge badge-tag">${l.coffee_g}g / ${l.total_water_g}g</span>` : ''}
@@ -1981,6 +2113,8 @@
     document.getElementById('log-brewed-at').value = d.brewed_at || new Date().toISOString();
 
     document.getElementById('log-title').value = d.title || '抽出記録';
+    document.getElementById('log-lift-sec').value = d.lift_sec || '';
+    document.getElementById('log-lift-timing').value = d.lift_timing || '';
     document.getElementById('log-actual-sec').value = d.actual_time_sec || '';
     document.getElementById('log-actual-yield').value = d.actual_yield_g || '';
 
@@ -2012,9 +2146,8 @@
 
   async function saveLog(e) {
     e.preventDefault();
-    const btn = document.getElementById('btn-save-log');
-    btn.disabled = true;
-    btn.textContent = '保存中...';
+    const btns = ['btn-save-log-p1', 'btn-save-log-p2', 'btn-save-log-p3'].map(id => document.getElementById(id));
+    btns.forEach(b => { if (b) { b.disabled = true; b.textContent = '保存中...'; } });
 
     const steps = [];
     document.querySelectorAll('#log-steps-editor .log-step-card').forEach(card => {
@@ -2037,10 +2170,14 @@
     });
 
     let memoVal = document.getElementById('log-memo').value || '';
-    if (pourParts.length > 0 && !memoVal.includes('[各投終了時間]')) {
+    memoVal = memoVal.replace(/^\[各投終了時間\][^\n]*\n?/, '');
+    if (pourParts.length > 0) {
       const prefix = `[各投終了時間] ${pourParts.join(' / ')}`;
       memoVal = memoVal ? `${prefix}\n${memoVal}` : prefix;
     }
+
+    const liftSecVal = document.getElementById('log-lift-sec').value;
+    const actualSecVal = document.getElementById('log-actual-sec').value || liftSecVal;
 
     const data = {
       log_id: document.getElementById('log-id').value,
@@ -2058,10 +2195,12 @@
       tip_memo: document.getElementById('log-tip').value,
       coffee_g: document.getElementById('log-coffee-g').value,
       total_water_g: document.getElementById('log-water-g').value,
+      lift_sec: liftSecVal,
+      lift_timing: document.getElementById('log-lift-timing').value,
       steps,
       brewed_at: document.getElementById('log-brewed-at').value,
       title: document.getElementById('log-title').value,
-      actual_time_sec: document.getElementById('log-actual-sec').value,
+      actual_time_sec: actualSecVal,
       actual_yield_g: document.getElementById('log-actual-yield').value,
       rating_sweet: document.getElementById('log-rate-sweet').value,
       rating_acid: document.getElementById('log-rate-acid').value,
@@ -2073,8 +2212,7 @@
     };
 
     const res = await postToGas({ action: 'saveLog', data });
-    btn.disabled = false;
-    btn.textContent = '抽出記録を保存';
+    btns.forEach(b => { if (b) { b.disabled = false; b.textContent = '抽出記録を保存'; } });
 
     if (res && res.status === 'ok') {
       closeModal('log-modal');
