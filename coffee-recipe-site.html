@@ -293,6 +293,14 @@
       color: #ffd166;
       font-size: 2rem;
     }
+    .interval-cue-banner {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(255, 209, 102, 0.35);
+      font-size: 0.88rem;
+      color: #fde68a;
+      font-weight: 700;
+    }
     .next-target-card {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -379,6 +387,15 @@
     .brew-step.done-step { opacity: 0.55; background: #f9f8f6; }
     .step-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-weight: 700; }
     .step-specs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.86rem; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .step-interval-note {
+      margin-top: 6px;
+      padding: 6px 9px;
+      background: #fef9c3;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      color: #854d0e;
+      font-weight: 700;
+    }
 
     .pour-log-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
     .pour-log-chip { background: var(--primary-light); color: var(--primary); padding: 5px 9px; border-radius: 7px; font-size: 0.8rem; font-weight: 700; }
@@ -391,6 +408,11 @@
 
     .step-edit-card { background: #faf8f5; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
     .step-edit-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: 0.9rem; }
+    .interval-edit-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
 
     .helper-box {
       background: #faf6f1;
@@ -619,14 +641,15 @@
           <span id="cur-step-temp">-</span>
         </div>
         <div class="big-target-main" id="cur-step-big-text">
-          <em>00:00</em> までに <em>0g</em>
+          <em>00:00</em> までに注ぎきる（計 <em>0g</em>）
         </div>
+        <div id="interval-cue-banner" class="interval-cue-banner" style="display:none;"></div>
       </div>
 
       <div class="next-target-card">
         <div class="next-target-label" id="next-step-badge">次の第2投目</div>
         <div class="next-target-main" id="next-step-big-text">
-          <em>00:00</em> までに <em>0g</em>
+          <em>00:00</em> までに注ぎきる（計 <em>0g</em>）
         </div>
       </div>
 
@@ -671,7 +694,7 @@
     </div>
   </section>
 
-  <!-- 1. レシピ一覧（絞り込み検索付き） -->
+  <!-- 1. レシピ一覧 -->
   <section id="view-recipes" class="view active">
     <div class="filter-panel">
       <div class="filter-top-row">
@@ -691,7 +714,7 @@
     <div id="recipes-list"></div>
   </section>
 
-  <!-- 2. 抽出記録一覧（絞り込み検索付き） -->
+  <!-- 2. 抽出記録一覧 -->
   <section id="view-logs" class="view">
     <div class="filter-panel">
       <div class="filter-top-row">
@@ -716,7 +739,7 @@
     <div id="logs-list"></div>
   </section>
 
-  <!-- 3. 豆ライブラリ（絞り込み検索付き） -->
+  <!-- 3. 豆ライブラリ -->
   <section id="view-beans" class="view">
     <div class="filter-panel">
       <div class="filter-top-row">
@@ -736,7 +759,7 @@
     <div id="beans-list"></div>
   </section>
 
-  <!-- 4. 所持器具管理タブ（絞り込み検索付き） -->
+  <!-- 4. 所持器具管理タブ -->
   <section id="view-gear" class="view">
     <div class="filter-panel">
       <div class="filter-top-row">
@@ -1009,7 +1032,7 @@
         <div id="ratio-preview" style="font-size:0.84rem; color:var(--accent); font-weight:700; margin-bottom:10px;">抽出比率: 1 : 16.0</div>
 
         <div style="margin: 8px 0; display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:0.9rem;">💧 投数ステップ（最後にドリッパー上げ目安）</strong>
+          <strong style="font-size:0.9rem;">💧 投数ステップ（注ぎきり目安＋次の投までの間）</strong>
           <button type="button" class="btn btn-sm btn-accent" onclick="addStepEditorRow()">＋ 投を追加</button>
         </div>
         <div id="step-editor-list"></div>
@@ -1097,7 +1120,7 @@
 
       <div class="wizard-panel log-wiz-panel">
         <div class="helper-box">
-          ここで入力した「各投の終了時間」や「ドリッパーを上げた時間・タイミング」は、抽出記録一覧から「レシピとして保存」を押したときにもレシピの開始秒数・上げ目安に反映されます。
+          ここで入力した「各投の終了時間」や「ドリッパーを上げた時間・タイミング」は、抽出記録一覧から「レシピとして保存」を押したときにもレシピの注ぎきり目安・上げ目安に反映されます。
         </div>
 
         <div style="margin-bottom:8px;"><strong style="font-size:0.9rem;">⏱️ 各投の注ぎ終了時間（秒）</strong></div>
@@ -1361,6 +1384,12 @@
   let currentLogWizardStep = 0;
   let manualStepIndex = null;
 
+  // インターバル状態管理
+  let intervalActive = false;
+  let intervalStepIdx = null;
+  let intervalEndedAtSec = 0;
+  let intervalAutoAdvanced = false;
+
   window.addEventListener('DOMContentLoaded', () => {
     initCustomCombos();
 
@@ -1371,7 +1400,7 @@
       } catch (e) {}
     }
 
-    const cached = localStorage.getItem('coffee_recipe_site_cache_v3');
+    const cached = localStorage.getItem('coffee_recipe_site_cache_v4');
     if (cached && appState.auth) {
       try {
         const parsed = JSON.parse(cached);
@@ -1616,7 +1645,7 @@
     resetTimerState();
     appState.auth = null;
     localStorage.removeItem(AUTH_STORAGE_KEY);
-    localStorage.removeItem('coffee_recipe_site_cache_v3');
+    localStorage.removeItem('coffee_recipe_site_cache_v4');
     document.getElementById('login-pass').value = '';
     switchAuthMode('login');
     switchTab('recipes');
@@ -1680,7 +1709,7 @@
         appState.recipes = data.recipes || [];
         appState.logs = data.logs || [];
         appState.gear = data.gear || [];
-        localStorage.setItem('coffee_recipe_site_cache_v3', JSON.stringify({
+        localStorage.setItem('coffee_recipe_site_cache_v4', JSON.stringify({
           profile: appState.profile,
           beans: appState.beans,
           recipes: appState.recipes,
@@ -1733,9 +1762,7 @@
     }
   }
 
-  // ================= 各タブの絞り込み候補を自動生成 =================
   function populateFilterDropdowns() {
-    // レシピ用：豆・ドリッパー
     const recBeanSel = document.getElementById('recipe-filter-bean');
     const prevRecBean = recBeanSel.value;
     recBeanSel.innerHTML = '<option value="ALL">🫘 すべての豆</option>' +
@@ -1749,14 +1776,12 @@
       drippers.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
     if ([...recDripSel.options].some(o => o.value === prevRecDrip)) recDripSel.value = prevRecDrip;
 
-    // 抽出記録用：豆
     const logBeanSel = document.getElementById('log-filter-bean');
     const prevLogBean = logBeanSel.value;
     logBeanSel.innerHTML = '<option value="ALL">🫘 すべての豆</option>' +
       appState.beans.map(b => `<option value="${b.bean_id}">${esc(b.bean_name)}</option>`).join('');
     if ([...logBeanSel.options].some(o => o.value === prevLogBean)) logBeanSel.value = prevLogBean;
 
-    // 豆用：焙煎度・精製方法
     const beanRoastSel = document.getElementById('bean-filter-roast');
     const prevRoast = beanRoastSel.value;
     const roasts = [...new Set(appState.beans.map(b => String(b.roast_level || '').trim()).filter(Boolean))];
@@ -1915,7 +1940,7 @@
     }
   }
 
-  // ================= 抽出セッション =================
+  // ================= 抽出セッション（注ぎきり目安 → インターバル → 次へ） =================
   function startBrewWithRecipe(recipeId) {
     const rec = appState.recipes.find(r => r.recipe_id === recipeId);
     if (!rec) return;
@@ -2016,6 +2041,10 @@
     elapsedMs = 0;
     lastBeepSec = -1;
     manualStepIndex = null;
+    intervalActive = false;
+    intervalStepIdx = null;
+    intervalEndedAtSec = 0;
+    intervalAutoAdvanced = false;
     pourEndLogs = [];
     recordedLiftSec = '';
     sessionSteps = [];
@@ -2037,8 +2066,12 @@
   function shiftBrewStep(delta) {
     if (!sessionSteps || sessionSteps.length === 0) return;
     const totalSec = Math.floor(elapsedMs / 1000);
-    let baseIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec);
+    let baseIdx = intervalActive && intervalStepIdx !== null
+      ? intervalStepIdx
+      : (manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec));
     const nextIdx = Math.max(0, Math.min(sessionSteps.length - 1, baseIdx + delta));
+    intervalActive = false;
+    intervalStepIdx = null;
     manualStepIndex = nextIdx;
     if (nextIdx < sessionSteps.length - 1) {
       document.getElementById('post-final-box').classList.remove('visible');
@@ -2047,11 +2080,15 @@
     updateBrewDisplay(elapsedMs / 1000);
   }
 
+  // 「〇投目注ぎ終了」：終了時間を記録し、待機秒数があればインターバルへ、なければ次の投へ
   function completeCurrentPour() {
     if (!sessionSteps || sessionSteps.length === 0) return;
 
     const totalSec = Math.floor(elapsedMs / 1000);
-    const currentIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec);
+    const currentIdx = intervalActive && intervalStepIdx !== null
+      ? intervalStepIdx
+      : (manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec));
+    const step = sessionSteps[currentIdx];
     const stepNum = currentIdx + 1;
 
     const existingIdx = pourEndLogs.findIndex(item => item.stepNum === stepNum);
@@ -2065,12 +2102,26 @@
     renderPourEndLogs();
     playBeep(660, 0.12);
 
+    const waitSec = Number(step.wait_sec) || 0;
+
     if (currentIdx < sessionSteps.length - 1) {
-      manualStepIndex = currentIdx + 1;
       document.getElementById('post-final-box').classList.remove('visible');
+      if (waitSec > 0) {
+        intervalActive = true;
+        intervalStepIdx = currentIdx;
+        intervalEndedAtSec = totalSec;
+        intervalAutoAdvanced = false;
+        showToast(`💧 ${stepNum}投目終了 (${formatSec(totalSec)}) → ${waitSec}秒インターバル開始`);
+      } else {
+        intervalActive = false;
+        intervalStepIdx = null;
+        manualStepIndex = currentIdx + 1;
+        showToast(`💧 ${stepNum}投目終了 (${formatSec(totalSec)}) → 第${stepNum + 1}投目へ`);
+      }
       updateBrewDisplay(elapsedMs / 1000);
-      showToast(`💧 ${stepNum}投目終了 (${formatSec(totalSec)}) を記録 → 第${stepNum + 1}投目へ`);
     } else {
+      intervalActive = false;
+      intervalStepIdx = null;
       document.getElementById('post-final-box').classList.add('visible');
       updateBrewDisplay(elapsedMs / 1000);
       showToast(`💧 最終（${stepNum}投目）終了 (${formatSec(totalSec)}) を記録しました`);
@@ -2083,13 +2134,18 @@
     const nextNum = sessionSteps.length + 1;
     const extraStep = {
       start_sec: totalSec,
+      finish_sec: totalSec + 25,
       temp_c: prev.temp_c || '',
       pour_g: 30,
       target_total_g: (Number(prev.target_total_g) || 0) + 30,
       pour_style: '調整注ぎ',
-      action_memo: '追加投'
+      action_memo: '追加投',
+      wait_sec: '',
+      next_trigger: ''
     };
     sessionSteps.push(extraStep);
+    intervalActive = false;
+    intervalStepIdx = null;
     manualStepIndex = sessionSteps.length - 1;
     document.getElementById('post-final-box').classList.remove('visible');
     playBeep(784, 0.1);
@@ -2171,15 +2227,19 @@
     return idx;
   }
 
-  function getStepDeadlineSec(steps, idx, rec) {
+  // 「何秒までに注ぎきる」秒数を返す
+  function getStepFinishSec(steps, idx, rec) {
+    const st = steps[idx];
+    if (st && st.finish_sec !== '' && st.finish_sec !== undefined && Number(st.finish_sec) > 0) {
+      return Number(st.finish_sec);
+    }
     if (steps[idx + 1]) {
       return Number(steps[idx + 1].start_sec);
     }
     if (rec && rec.lift_sec) {
       return Number(rec.lift_sec);
     }
-    const startSec = Number(steps[idx].start_sec) || 0;
-    return startSec + 45;
+    return (Number(st.start_sec) || 0) + 30;
   }
 
   function updateBrewDisplay(secFloat) {
@@ -2196,27 +2256,69 @@
     }
 
     const steps = sessionSteps;
-    const currentIdx = manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(steps, totalSec);
+
+    // インターバル待機中のチェック（待機秒数経過で次の投へ自動切替）
+    if (intervalActive && intervalStepIdx !== null) {
+      const doneStep = steps[intervalStepIdx];
+      const waitSec = Math.max(0, Number(doneStep.wait_sec) || 0);
+      const elapsedInInterval = totalSec - intervalEndedAtSec;
+      const remainWait = waitSec - elapsedInInterval;
+
+      if (remainWait <= 0 && !intervalAutoAdvanced && intervalStepIdx < steps.length - 1) {
+        intervalAutoAdvanced = true;
+        intervalActive = false;
+        const nextIdx = intervalStepIdx + 1;
+        intervalStepIdx = null;
+        manualStepIndex = nextIdx;
+        playBeep(1046, 0.14);
+        showToast(`▶ インターバル終了 → 第${nextIdx + 1}投目へ`);
+      }
+    }
+
+    const currentIdx = intervalActive && intervalStepIdx !== null
+      ? intervalStepIdx
+      : (manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(steps, totalSec));
     const cur = steps[currentIdx];
     const next = steps[currentIdx + 1];
 
-    const curDeadlineSec = getStepDeadlineSec(steps, currentIdx, rec);
+    const curFinishSec = getStepFinishSec(steps, currentIdx, rec);
     document.getElementById('cur-step-badge').textContent = `現在：第${currentIdx + 1}投目 / 全${steps.length}投`;
     document.getElementById('cur-step-temp').textContent = cur.temp_c ? `🌡️ ${cur.temp_c}℃` : '-';
-    document.getElementById('cur-step-big-text').innerHTML =
-      `<em>${formatSec(curDeadlineSec)}</em> までに <em>${cur.target_total_g}g</em>`;
+
+    const cueBanner = document.getElementById('interval-cue-banner');
+    if (intervalActive) {
+      const waitSec = Math.max(0, Number(cur.wait_sec) || 0);
+      const remainWait = Math.max(0, waitSec - (totalSec - intervalEndedAtSec));
+      document.getElementById('cur-step-big-text').innerHTML =
+        `<em>第${currentIdx + 1}投 注ぎきり済</em>（待機あと <em>${remainWait}秒</em>）`;
+      const triggerTxt = cur.next_trigger ? `合図：${esc(cur.next_trigger)}` : '合図を確認して次の投へ';
+      cueBanner.style.display = 'block';
+      cueBanner.textContent = `⏳ インターバル中（目安 ${waitSec}秒）｜ ${triggerTxt}`;
+    } else {
+      document.getElementById('cur-step-big-text').innerHTML =
+        `<em>${formatSec(curFinishSec)}</em> までに注ぎきる（計 <em>${cur.target_total_g}g</em>）`;
+      const cueParts = [];
+      if (cur.wait_sec) cueParts.push(`間 ${cur.wait_sec}秒`);
+      if (cur.next_trigger) cueParts.push(`次を注ぐ合図：${esc(cur.next_trigger)}`);
+      if (cueParts.length > 0) {
+        cueBanner.style.display = 'block';
+        cueBanner.textContent = `💡 ${cueParts.join(' ／ ')}`;
+      } else {
+        cueBanner.style.display = 'none';
+      }
+    }
 
     if (next) {
-      const nextDeadlineSec = getStepDeadlineSec(steps, currentIdx + 1, rec);
+      const nextFinishSec = getStepFinishSec(steps, currentIdx + 1, rec);
       const nextTemp = next.temp_c ? `（${next.temp_c}℃）` : '';
-      document.getElementById('next-step-badge').textContent = `次：第${currentIdx + 2}投目 ${nextTemp}（${formatSec(next.start_sec)}開始）`;
+      const waitInfo = cur.wait_sec ? `・間 ${cur.wait_sec}秒` : '';
+      document.getElementById('next-step-badge').textContent = `次：第${currentIdx + 2}投目 ${nextTemp}${waitInfo}`;
       document.getElementById('next-step-big-text').innerHTML =
-        `<em>${formatSec(nextDeadlineSec)}</em> までに <em>${next.target_total_g}g</em>`;
+        `<em>${formatSec(nextFinishSec)}</em> までに注ぎきる（計 <em>${next.target_total_g}g</em>）`;
 
-      const remain = Number(next.start_sec) - totalSec;
-      if (isRunning && remain > 0 && remain <= 3 && lastBeepSec !== totalSec) {
+      if (isRunning && !intervalActive && remainSecBeep(curFinishSec - totalSec) && lastBeepSec !== totalSec) {
         lastBeepSec = totalSec;
-        playBeep(remain === 1 ? 1046 : 784, 0.1);
+        playBeep(784, 0.1);
       }
     } else {
       const liftTimeStr = rec && rec.lift_sec ? `<em>${formatSec(rec.lift_sec)}</em>` : '<em>目安時間</em>';
@@ -2235,14 +2337,18 @@
       const cls = idx < currentIdx ? 'done-step' : idx === currentIdx ? 'active-step' : '';
       const recorded = pourEndLogs.find(p => p.stepNum === idx + 1);
       const recordedBadge = recorded
-        ? `<span class="badge badge-tag">完了: ${formatSec(recorded.sec)}</span>`
+        ? `<span class="badge badge-tag">終了: ${formatSec(recorded.sec)}</span>`
         : '';
-      const deadlineSec = getStepDeadlineSec(steps, idx, rec);
+      const finishSec = getStepFinishSec(steps, idx, rec);
+
+      const intervalItems = [];
+      if (st.wait_sec) intervalItems.push(`待機目安: ${st.wait_sec}秒`);
+      if (st.next_trigger) intervalItems.push(`次を注ぐ合図: ${esc(st.next_trigger)}`);
 
       return `
         <div class="brew-step ${cls}">
           <div class="step-header">
-            <span>第${idx + 1}投目（${formatSec(st.start_sec)}〜${formatSec(deadlineSec)}）</span>
+            <span>第${idx + 1}投目（${formatSec(finishSec)}までに注ぎきる）</span>
             <div>${recordedBadge}</div>
           </div>
           <div class="step-specs">
@@ -2251,6 +2357,7 @@
             ${st.pour_style ? `<span>🌀 ${esc(st.pour_style)}</span>` : ''}
           </div>
           ${st.action_memo ? `<div style="font-size:0.84rem;">${esc(st.action_memo)}</div>` : ''}
+          ${intervalItems.length > 0 ? `<div class="step-interval-note">⏳ ${intervalItems.join(' ／ ')}</div>` : ''}
         </div>
       `;
     }).join('');
@@ -2267,6 +2374,10 @@
       `;
     }
     stepsListEl.innerHTML = html;
+  }
+
+  function remainSecBeep(rem) {
+    return rem > 0 && rem <= 3;
   }
 
   // ================= ウィザードステップ制御 =================
@@ -2396,30 +2507,32 @@
       document.getElementById('rec-lift-timing').value = l.lift_timing || '';
       document.getElementById('rec-memo').value = stripPourPrefixFromMemo(l.memo);
 
-      // 各投終了時間（1投目終了→2投目開始秒数、2投目終了→3投目開始秒数…）を反映
       const pourMap = parsePourTimesFromMemo(l.memo);
       const baseSteps = (l.steps && l.steps.length > 0) ? l.steps : [];
       if (baseSteps.length > 0) {
         baseSteps.forEach((st, idx) => {
-          const prevEndSec = idx === 0 ? 0 : pourMap[idx];
-          const nextStartSec = (prevEndSec !== undefined && prevEndSec !== '') ? prevEndSec : (st.start_sec ?? 0);
+          const stepNum = idx + 1;
+          const recordedEnd = pourMap[stepNum];
+          const prevEnd = idx === 0 ? 0 : pourMap[idx];
           addStepEditorRow({
             ...st,
-            start_sec: nextStartSec
+            start_sec: prevEnd !== undefined ? prevEnd : (st.start_sec ?? 0),
+            finish_sec: recordedEnd !== undefined ? recordedEnd : (st.finish_sec ?? '')
           });
         });
       } else {
-        // ステップ配列が空でも各投終了時間が入力されていればそこからステップ生成
         const stepNums = Object.keys(pourMap).map(Number).sort((a, b) => a - b);
         stepNums.forEach((sNum, idx) => {
-          const startSec = idx === 0 ? 0 : (pourMap[stepNums[idx - 1]] ?? 0);
           addStepEditorRow({
-            start_sec: startSec,
+            start_sec: idx === 0 ? 0 : (pourMap[stepNums[idx - 1]] ?? 0),
+            finish_sec: pourMap[sNum] ?? '',
             temp_c: 90,
             pour_g: 50,
             target_total_g: (idx + 1) * 50,
             pour_style: '',
-            action_memo: ''
+            action_memo: '',
+            wait_sec: '',
+            next_trigger: ''
           });
         });
       }
@@ -2459,8 +2572,8 @@
       document.getElementById('rec-kettle').value = appState.profile.default_kettle || '';
       document.getElementById('rec-lift-sec').value = 180;
       document.getElementById('rec-lift-timing').value = '水面が粉に落ち切る直前';
-      addStepEditorRow({ start_sec: 0, temp_c: 90, pour_g: 40, target_total_g: 40, pour_style: '中心から円', action_memo: '蒸らし' });
-      addStepEditorRow({ start_sec: 40, temp_c: 90, pour_g: 100, target_total_g: 140, pour_style: 'のの字', action_memo: '2投目' });
+      addStepEditorRow({ start_sec: 0, finish_sec: 15, temp_c: 90, pour_g: 40, target_total_g: 40, pour_style: '中心から円', action_memo: '蒸らし', wait_sec: 25, next_trigger: '表面の湯が引いて膨らみが落ち着いたら' });
+      addStepEditorRow({ start_sec: 40, finish_sec: 65, temp_c: 90, pour_g: 100, target_total_g: 140, pour_style: 'のの字', action_memo: '2投目', wait_sec: 20, next_trigger: '湯面が下がりきったら' });
     }
 
     updateBeanRefInfo();
@@ -2514,16 +2627,29 @@
       </div>
       <div class="grid-3">
         <div class="form-group"><label>開始秒数</label><input type="number" class="st-sec" value="${st.start_sec ?? 0}" /></div>
+        <div class="form-group"><label>注ぎきり目安（秒）</label><input type="number" class="st-finish" value="${st.finish_sec ?? ''}" placeholder="例：20" /></div>
         <div class="form-group"><label>湯温 (℃)</label><input type="number" class="st-temp" value="${st.temp_c ?? 90}" /></div>
-        <div class="form-group"><label>今回注湯 (g)</label><input type="number" class="st-pour" value="${st.pour_g ?? 50}" oninput="recalcTotals()" /></div>
       </div>
-      <div class="grid-2">
+      <div class="grid-3">
+        <div class="form-group"><label>今回注湯 (g)</label><input type="number" class="st-pour" value="${st.pour_g ?? 50}" oninput="recalcTotals()" /></div>
         <div class="form-group"><label>累計目標 (g)</label><input type="number" class="st-total" value="${st.target_total_g ?? 50}" /></div>
         <div class="form-group"><label>注ぎ方</label><input type="text" class="st-style" value="${esc(st.pour_style || '')}" placeholder="例：中心から円 / のの字" /></div>
       </div>
-      <div class="form-group" style="margin-bottom:0;">
-        <label>アクションメモ（スイッチ操作・流速など必要ならここへ）</label>
+      <div class="form-group" style="margin-bottom:4px;">
+        <label>アクションメモ</label>
         <input type="text" class="st-memo" value="${esc(st.action_memo || '')}" placeholder="例：スイッチ閉じて浸漬、太めに注ぐ" />
+      </div>
+      <div class="interval-edit-box">
+        <div class="grid-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>次の投までの待機目安（秒）</label>
+            <input type="number" class="st-wait" value="${st.wait_sec ?? ''}" placeholder="例：25（0/空欄なら即次へ）" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>どんな感じになったら続き注ぐか</label>
+            <input type="text" class="st-trigger" value="${esc(st.next_trigger || '')}" placeholder="例：湯面が引いて泡が落ち着いたら" />
+          </div>
+        </div>
       </div>
     `;
     list.appendChild(div);
@@ -2555,11 +2681,14 @@
     document.querySelectorAll('#step-editor-list .step-edit-card').forEach(card => {
       steps.push({
         start_sec: card.querySelector('.st-sec').value,
+        finish_sec: card.querySelector('.st-finish').value,
         temp_c: card.querySelector('.st-temp').value,
         pour_g: card.querySelector('.st-pour').value,
         target_total_g: card.querySelector('.st-total').value,
         pour_style: card.querySelector('.st-style').value,
-        action_memo: card.querySelector('.st-memo').value
+        action_memo: card.querySelector('.st-memo').value,
+        wait_sec: card.querySelector('.st-wait').value,
+        next_trigger: card.querySelector('.st-trigger').value
       });
     });
 
@@ -2703,16 +2832,22 @@
         <div class="step-edit-top"><span>第${idx + 1}投目</span></div>
         <div class="grid-3">
           <div class="form-group"><label>開始秒数</label><input type="number" class="lst-sec" value="${st.start_sec ?? 0}" /></div>
+          <div class="form-group"><label>注ぎきり目安（秒）</label><input type="number" class="lst-finish" value="${st.finish_sec ?? ''}" /></div>
           <div class="form-group"><label>湯温 (℃)</label><input type="number" class="lst-temp" value="${st.temp_c ?? 90}" /></div>
-          <div class="form-group"><label>注湯量 (g)</label><input type="number" class="lst-pour" value="${st.pour_g ?? 50}" /></div>
         </div>
         <div class="grid-2">
+          <div class="form-group"><label>注湯量 (g)</label><input type="number" class="lst-pour" value="${st.pour_g ?? 50}" /></div>
           <div class="form-group"><label>累計目標 (g)</label><input type="number" class="lst-total" value="${st.target_total_g ?? 50}" /></div>
-          <div class="form-group"><label>注ぎ方</label><input type="text" class="lst-style" value="${esc(st.pour_style || '')}" /></div>
         </div>
-        <div class="form-group" style="margin-bottom:0;">
-          <label>アクションメモ</label>
-          <input type="text" class="lst-memo" value="${esc(st.action_memo || '')}" />
+        <div class="grid-2">
+          <div class="form-group" style="margin-bottom:0;"><label>注ぎ方</label><input type="text" class="lst-style" value="${esc(st.pour_style || '')}" /></div>
+          <div class="form-group" style="margin-bottom:0;"><label>アクションメモ</label><input type="text" class="lst-memo" value="${esc(st.action_memo || '')}" /></div>
+        </div>
+        <div class="interval-edit-box">
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:0;"><label>待機目安（秒）</label><input type="number" class="lst-wait" value="${st.wait_sec ?? ''}" /></div>
+            <div class="form-group" style="margin-bottom:0;"><label>次を注ぐ合図</label><input type="text" class="lst-trigger" value="${esc(st.next_trigger || '')}" /></div>
+          </div>
         </div>
       </div>
     `).join('');
@@ -2771,11 +2906,14 @@
     document.querySelectorAll('#log-steps-editor .log-step-card').forEach(card => {
       steps.push({
         start_sec: card.querySelector('.lst-sec').value,
+        finish_sec: card.querySelector('.lst-finish').value,
         temp_c: card.querySelector('.lst-temp').value,
         pour_g: card.querySelector('.lst-pour').value,
         target_total_g: card.querySelector('.lst-total').value,
         pour_style: card.querySelector('.lst-style').value,
-        action_memo: card.querySelector('.lst-memo').value
+        action_memo: card.querySelector('.lst-memo').value,
+        wait_sec: card.querySelector('.lst-wait').value,
+        next_trigger: card.querySelector('.lst-trigger').value
       });
     });
 
