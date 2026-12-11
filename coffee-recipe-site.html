@@ -252,6 +252,7 @@
     .timer-meta {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 0.78rem;
       color: #cbbba8;
       margin-bottom: 2px;
@@ -621,7 +622,10 @@
     <div class="card">
       <div class="card-title">
         <span id="brew-recipe-title">抽出タイマー</span>
-        <button class="btn btn-sm btn-outline" onclick="exitBrewSession()">← レシピに戻る</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-outline" onclick="restartCurrentBrew()">↺ 最初から</button>
+          <button class="btn btn-sm btn-outline" onclick="exitBrewSession()">← 戻る</button>
+        </div>
       </div>
       <div id="brew-recipe-summary" class="meta-pills"></div>
     </div>
@@ -1382,7 +1386,7 @@
   let wakeLock = null;
   let currentRecWizardStep = 0;
   let currentLogWizardStep = 0;
-  let manualStepIndex = null;
+  let currentStepIndex = 0; // 常に0（第1投目）からスタートし、明示操作で進行
 
   // インターバル状態管理
   let intervalActive = false;
@@ -1756,7 +1760,8 @@
     renderBeans();
     renderGearList();
     populateProfileForm();
-    if (appState.selectedRecipeId) {
+    // 抽出ビューが表示中の場合のみ再描画（非表示時に上書きしない）
+    if (appState.selectedRecipeId && document.getElementById('view-brew').classList.contains('active')) {
       renderBrewSessionHeader();
       updateBrewDisplay(elapsedMs / 1000);
     }
@@ -1940,22 +1945,37 @@
     }
   }
 
-  // ================= 抽出セッション（注ぎきり目安 → インターバル → 次へ） =================
+  // ================= 抽出セッション（毎回必ず00:00 & 第1投目から開始） =================
   function startBrewWithRecipe(recipeId) {
     const rec = appState.recipes.find(r => r.recipe_id === recipeId);
     if (!rec) return;
+
+    // 1. 前回のタイマー・インターバル・ログ・追加投・ステップ位置を完全に初期化
     resetTimerState();
+
+    // 2. レシピの元ステップを最初から読み直す
     appState.selectedRecipeId = recipeId;
     sessionSteps = JSON.parse(JSON.stringify(rec.steps || []));
+    currentStepIndex = 0;
+
+    // 3. 表示を 00:00.0 & 第1投目 にリセットして開く
     renderBrewSessionHeader();
     updateBrewDisplay(0);
     switchTab('brew');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function restartCurrentBrew() {
+    if (!appState.selectedRecipeId) return;
+    if (isRunning && !confirm('タイマーを00:00に戻して第1投目からやり直しますか？')) return;
+    startBrewWithRecipe(appState.selectedRecipeId);
+    showToast('↺ 00:00・第1投目からやり直します');
+  }
+
   function exitBrewSession() {
     if (isRunning && !confirm('タイマー動作中ですがレシピ一覧に戻りますか？')) return;
     resetTimerState();
+    appState.selectedRecipeId = null;
     switchTab('recipes');
   }
 
@@ -2038,9 +2058,11 @@
   function resetTimerState() {
     isRunning = false;
     clearInterval(timerInterval);
+    timerInterval = null;
+    startTimeMs = 0;
     elapsedMs = 0;
     lastBeepSec = -1;
-    manualStepIndex = null;
+    currentStepIndex = 0;
     intervalActive = false;
     intervalStepIdx = null;
     intervalEndedAtSec = 0;
@@ -2049,6 +2071,10 @@
     recordedLiftSec = '';
     sessionSteps = [];
     releaseWakeLock();
+
+    const timerDisp = document.getElementById('timer-display');
+    if (timerDisp) timerDisp.innerHTML = '00:00<span class="timer-sub-digits">.0</span>';
+
     const btn = document.getElementById('btn-start-pause');
     if (btn) {
       btn.textContent = '▶ スタート';
@@ -2061,18 +2087,20 @@
     if (logContainer) logContainer.style.display = 'none';
     const logList = document.getElementById('pour-log-list');
     if (logList) logList.innerHTML = '';
+    const cueBanner = document.getElementById('interval-cue-banner');
+    if (cueBanner) {
+      cueBanner.style.display = 'none';
+      cueBanner.textContent = '';
+    }
   }
 
   function shiftBrewStep(delta) {
     if (!sessionSteps || sessionSteps.length === 0) return;
-    const totalSec = Math.floor(elapsedMs / 1000);
-    let baseIdx = intervalActive && intervalStepIdx !== null
-      ? intervalStepIdx
-      : (manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec));
+    const baseIdx = intervalActive && intervalStepIdx !== null ? intervalStepIdx : currentStepIndex;
     const nextIdx = Math.max(0, Math.min(sessionSteps.length - 1, baseIdx + delta));
     intervalActive = false;
     intervalStepIdx = null;
-    manualStepIndex = nextIdx;
+    currentStepIndex = nextIdx;
     if (nextIdx < sessionSteps.length - 1) {
       document.getElementById('post-final-box').classList.remove('visible');
     }
@@ -2085,11 +2113,9 @@
     if (!sessionSteps || sessionSteps.length === 0) return;
 
     const totalSec = Math.floor(elapsedMs / 1000);
-    const currentIdx = intervalActive && intervalStepIdx !== null
-      ? intervalStepIdx
-      : (manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(sessionSteps, totalSec));
-    const step = sessionSteps[currentIdx];
-    const stepNum = currentIdx + 1;
+    const activeIdx = intervalActive && intervalStepIdx !== null ? intervalStepIdx : currentStepIndex;
+    const step = sessionSteps[activeIdx];
+    const stepNum = activeIdx + 1;
 
     const existingIdx = pourEndLogs.findIndex(item => item.stepNum === stepNum);
     if (existingIdx >= 0) {
@@ -2104,18 +2130,18 @@
 
     const waitSec = Number(step.wait_sec) || 0;
 
-    if (currentIdx < sessionSteps.length - 1) {
+    if (activeIdx < sessionSteps.length - 1) {
       document.getElementById('post-final-box').classList.remove('visible');
       if (waitSec > 0) {
         intervalActive = true;
-        intervalStepIdx = currentIdx;
+        intervalStepIdx = activeIdx;
         intervalEndedAtSec = totalSec;
         intervalAutoAdvanced = false;
         showToast(`💧 ${stepNum}投目終了 (${formatSec(totalSec)}) → ${waitSec}秒インターバル開始`);
       } else {
         intervalActive = false;
         intervalStepIdx = null;
-        manualStepIndex = currentIdx + 1;
+        currentStepIndex = activeIdx + 1;
         showToast(`💧 ${stepNum}投目終了 (${formatSec(totalSec)}) → 第${stepNum + 1}投目へ`);
       }
       updateBrewDisplay(elapsedMs / 1000);
@@ -2146,7 +2172,7 @@
     sessionSteps.push(extraStep);
     intervalActive = false;
     intervalStepIdx = null;
-    manualStepIndex = sessionSteps.length - 1;
+    currentStepIndex = sessionSteps.length - 1;
     document.getElementById('post-final-box').classList.remove('visible');
     playBeep(784, 0.1);
     updateBrewDisplay(elapsedMs / 1000);
@@ -2219,14 +2245,6 @@
     });
   }
 
-  function getAutoStepIndex(steps, totalSec) {
-    let idx = 0;
-    for (let i = 0; i < steps.length; i++) {
-      if (totalSec >= Number(steps[i].start_sec)) idx = i;
-    }
-    return idx;
-  }
-
   // 「何秒までに注ぎきる」秒数を返す
   function getStepFinishSec(steps, idx, rec) {
     const st = steps[idx];
@@ -2269,20 +2287,18 @@
         intervalActive = false;
         const nextIdx = intervalStepIdx + 1;
         intervalStepIdx = null;
-        manualStepIndex = nextIdx;
+        currentStepIndex = nextIdx;
         playBeep(1046, 0.14);
         showToast(`▶ インターバル終了 → 第${nextIdx + 1}投目へ`);
       }
     }
 
-    const currentIdx = intervalActive && intervalStepIdx !== null
-      ? intervalStepIdx
-      : (manualStepIndex !== null ? manualStepIndex : getAutoStepIndex(steps, totalSec));
-    const cur = steps[currentIdx];
-    const next = steps[currentIdx + 1];
+    const activeIdx = intervalActive && intervalStepIdx !== null ? intervalStepIdx : currentStepIndex;
+    const cur = steps[activeIdx];
+    const next = steps[activeIdx + 1];
 
-    const curFinishSec = getStepFinishSec(steps, currentIdx, rec);
-    document.getElementById('cur-step-badge').textContent = `現在：第${currentIdx + 1}投目 / 全${steps.length}投`;
+    const curFinishSec = getStepFinishSec(steps, activeIdx, rec);
+    document.getElementById('cur-step-badge').textContent = `現在：第${activeIdx + 1}投目 / 全${steps.length}投`;
     document.getElementById('cur-step-temp').textContent = cur.temp_c ? `🌡️ ${cur.temp_c}℃` : '-';
 
     const cueBanner = document.getElementById('interval-cue-banner');
@@ -2290,7 +2306,7 @@
       const waitSec = Math.max(0, Number(cur.wait_sec) || 0);
       const remainWait = Math.max(0, waitSec - (totalSec - intervalEndedAtSec));
       document.getElementById('cur-step-big-text').innerHTML =
-        `<em>第${currentIdx + 1}投 注ぎきり済</em>（待機あと <em>${remainWait}秒</em>）`;
+        `<em>第${activeIdx + 1}投 注ぎきり済</em>（待機あと <em>${remainWait}秒</em>）`;
       const triggerTxt = cur.next_trigger ? `合図：${esc(cur.next_trigger)}` : '合図を確認して次の投へ';
       cueBanner.style.display = 'block';
       cueBanner.textContent = `⏳ インターバル中（目安 ${waitSec}秒）｜ ${triggerTxt}`;
@@ -2309,10 +2325,10 @@
     }
 
     if (next) {
-      const nextFinishSec = getStepFinishSec(steps, currentIdx + 1, rec);
+      const nextFinishSec = getStepFinishSec(steps, activeIdx + 1, rec);
       const nextTemp = next.temp_c ? `（${next.temp_c}℃）` : '';
       const waitInfo = cur.wait_sec ? `・間 ${cur.wait_sec}秒` : '';
-      document.getElementById('next-step-badge').textContent = `次：第${currentIdx + 2}投目 ${nextTemp}${waitInfo}`;
+      document.getElementById('next-step-badge').textContent = `次：第${activeIdx + 2}投目 ${nextTemp}${waitInfo}`;
       document.getElementById('next-step-big-text').innerHTML =
         `<em>${formatSec(nextFinishSec)}</em> までに注ぎきる（計 <em>${next.target_total_g}g</em>）`;
 
@@ -2330,11 +2346,11 @@
 
     const pourBtn = document.getElementById('btn-pour-done');
     if (pourBtn) {
-      pourBtn.textContent = `💧 ${currentIdx + 1}投目注ぎ終了`;
+      pourBtn.textContent = `💧 ${activeIdx + 1}投目注ぎ終了`;
     }
 
     let html = steps.map((st, idx) => {
-      const cls = idx < currentIdx ? 'done-step' : idx === currentIdx ? 'active-step' : '';
+      const cls = idx < activeIdx ? 'done-step' : idx === activeIdx ? 'active-step' : '';
       const recorded = pourEndLogs.find(p => p.stepNum === idx + 1);
       const recordedBadge = recorded
         ? `<span class="badge badge-tag">終了: ${formatSec(recorded.sec)}</span>`
